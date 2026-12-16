@@ -143,7 +143,6 @@ namespace MolimoByLulucaGameDev
             }
 
             _activeUiModule.deselectOnBackgroundClick = false;
-            _activeUiModule.sendPointerHoverToParent = true;
 
             ApplyNavigationTiming();
 
