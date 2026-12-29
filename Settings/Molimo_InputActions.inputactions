@@ -97,12 +97,12 @@
         },
         {
           "name": "QuickNavigation",
-          "type": "Value",
+          "type": "Button",
           "id": "2b7d08a2-7811-5bc4-9e1d-e8a25f54777c",
-          "expectedControlType": "Vector2",
+          "expectedControlType": "Button",
           "processors": "",
           "interactions": "",
-          "initialStateCheck": true
+          "initialStateCheck": false
         },
         {
           "name": "Pause",
@@ -135,6 +135,15 @@
           "name": "OpenEquipment",
           "type": "Button",
           "id": "2e8fdf49-1afe-454e-8069-cbc303b7d9f2",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "OpenCharacter",
+          "type": "Button",
+          "id": "f08b475a-c869-42aa-8d3d-934d2d2791c2",
           "expectedControlType": "Button",
           "processors": "",
           "interactions": "",
@@ -255,7 +264,7 @@
         {
           "name": "",
           "id": "f19c2294-2aa8-580d-ae36-d51252ef216d",
-          "path": "<Gamepad>/dpad",
+          "path": "<Gamepad>/leftStickPress",
           "interactions": "",
           "processors": "",
           "groups": "Gamepad",
@@ -277,7 +286,7 @@
         {
           "name": "",
           "id": "b9cd7f10-e24d-52e6-8ace-e60636d72d85",
-          "path": "<Gamepad>/select",
+          "path": "<Gamepad>/dpad/down",
           "interactions": "",
           "processors": "",
           "groups": "Gamepad",
@@ -585,11 +594,22 @@
         {
           "name": "",
           "id": "01d6de21-779c-4747-aa70-b02594d01cc3",
-          "path": "<Gamepad>/rightShoulder",
+          "path": "<Gamepad>/dpad/left",
           "interactions": "",
           "processors": "",
           "groups": "Gamepad",
           "action": "OpenEquipment",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "008d4ea8-75ba-42d9-9e9d-4c80daae88c9",
+          "path": "<Gamepad>/dpad/right",
+          "interactions": "",
+          "processors": "",
+          "groups": "Gamepad",
+          "action": "OpenCharacter",
           "isComposite": false,
           "isPartOfComposite": false
         }
