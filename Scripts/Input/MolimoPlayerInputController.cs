@@ -47,7 +47,7 @@ namespace MolimoByLulucaGameDev
         public event Action OnCompanionActionInput;   // Integração pendente: Sistema de Companheiro (RB / R1)
         public event Action<float> OnAimGuardChanged; // Integração pendente: Modificador de Mira / Guarda (LT / L2)
         public event Action OnHeavyAttackInput;       // Integração pendente: Ataque Pesado (RT / R2)
-        public event Action<Vector2> OnQuickSlotDPad; // Integração pendente: Seleção Rápida D-Pad
+        public event Action OnQuickNavigationInput; // Integração pendente: Navegação Rápida (L3)
 
         private void Awake()
         {
@@ -206,7 +206,7 @@ namespace MolimoByLulucaGameDev
 
         private void HandleCompanionAction() => OnCompanionActionInput?.Invoke();
         private void HandleHeavyAttack() => OnHeavyAttackInput?.Invoke();
-        private void HandleQuickNavigation(Vector2 dpad) => OnQuickSlotDPad?.Invoke(dpad);
+        private void HandleQuickNavigation() => OnQuickNavigationInput?.Invoke();
 
         private static Vector2 ApplyFallbackDeadzone(Vector2 raw, float deadzone)
         {
