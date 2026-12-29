@@ -50,6 +50,8 @@ namespace MolimoByLulucaGameDev
         private InputAction _gpQuickNavigation;
         private InputAction _gpPause;
         private InputAction _gpOpenMap;
+        private InputAction _gpOpenInventory;
+        private InputAction _gpOpenEquipment;
 
         // UI Actions
         private InputAction _uiNavigate;
@@ -81,6 +83,10 @@ namespace MolimoByLulucaGameDev
         private bool _isInitialized;
         private bool _isSubscribed;
         private int _blockInputsUntilFrame = -1;
+        // Troca de map/rebinding do módulo de UI adiada 1 frame (ver Update).
+        private bool _hasPendingMapApply;
+        private MolimoInputState _pendingMapState;
+        private int _pendingMapRequestFrame = -1;
         private MolimoActiveInputMode _activeInputMode = MolimoActiveInputMode.Gamepad;
 
         public InputActionAsset SourceActionsAsset => inputActionsAsset;
@@ -120,6 +126,8 @@ namespace MolimoByLulucaGameDev
         public event Action<Vector2> OnGameplayQuickNavPressed;
         public event Action OnGameplayPausePressed;
         public event Action OnGameplayMapPressed;
+        public event Action OnGameplayInventoryPressed;
+        public event Action OnGameplayEquipmentPressed;
 
         // UI Events
         public event Action OnUISubmitPressed;
@@ -147,7 +155,7 @@ namespace MolimoByLulucaGameDev
         {
             if (Instance != null) return Instance;
 
-            MolimoInputManager existing = FindFirstObjectByType<MolimoInputManager>();
+            MolimoInputManager existing = FindAnyObjectByType<MolimoInputManager>();
             if (existing != null)
             {
                 Instance = existing;
@@ -358,6 +366,8 @@ namespace MolimoByLulucaGameDev
                 _gpQuickNavigation = _gameplayMap.FindAction("QuickNavigation", false);
                 _gpPause = _gameplayMap.FindAction("Pause", false);
                 _gpOpenMap = _gameplayMap.FindAction("OpenMap", false);
+                _gpOpenInventory = _gameplayMap.FindAction("OpenInventory", false);
+                _gpOpenEquipment = _gameplayMap.FindAction("OpenEquipment", false);
             }
 
             if (_uiMap != null)
@@ -412,6 +422,8 @@ namespace MolimoByLulucaGameDev
             if (_gpQuickNavigation != null) _gpQuickNavigation.performed += HandleQuickNav;
             if (_gpPause != null) _gpPause.performed += HandleGameplayPause;
             if (_gpOpenMap != null) _gpOpenMap.performed += HandleGameplayMap;
+            if (_gpOpenInventory != null) _gpOpenInventory.performed += HandleGameplayInventory;
+            if (_gpOpenEquipment != null) _gpOpenEquipment.performed += HandleGameplayEquipment;
 
             if (_uiSubmit != null) _uiSubmit.performed += HandleUISubmit;
             if (_uiCancel != null) _uiCancel.performed += HandleUICancel;
@@ -453,6 +465,8 @@ namespace MolimoByLulucaGameDev
             if (_gpQuickNavigation != null) _gpQuickNavigation.performed -= HandleQuickNav;
             if (_gpPause != null) _gpPause.performed -= HandleGameplayPause;
             if (_gpOpenMap != null) _gpOpenMap.performed -= HandleGameplayMap;
+            if (_gpOpenInventory != null) _gpOpenInventory.performed -= HandleGameplayInventory;
+            if (_gpOpenEquipment != null) _gpOpenEquipment.performed -= HandleGameplayEquipment;
 
             if (_uiSubmit != null) _uiSubmit.performed -= HandleUISubmit;
             if (_uiCancel != null) _uiCancel.performed -= HandleUICancel;
@@ -485,8 +499,23 @@ namespace MolimoByLulucaGameDev
                 StopRumble();
             }
 
-            ApplyActiveActionMap(current);
-            uiInputController?.BindModuleForState(current);
+            // A troca de maps é adiada para o frame seguinte: SetState pode correr
+            // DENTRO do callback de uma action (ex.: Cancel/B), e desativar a action
+            // a meio do processamento do InputSystemUIInputModule provoca
+            // IndexOutOfRangeException em CallbackContext.get_control().
+            _pendingMapState = current;
+            _pendingMapRequestFrame = Time.frameCount;
+            _hasPendingMapApply = true;
+        }
+
+        private void Update()
+        {
+            if (!_hasPendingMapApply) return;
+            if (Time.frameCount <= _pendingMapRequestFrame) return;
+
+            _hasPendingMapApply = false;
+            ApplyActiveActionMap(_pendingMapState);
+            uiInputController?.BindModuleForState(_pendingMapState);
         }
 
         private void ApplyActiveActionMap(MolimoInputState state)
@@ -540,7 +569,7 @@ namespace MolimoByLulucaGameDev
             {
                 SetState(MolimoInputState.Loading);
             }
-            else if (string.Equals(sName, "GameplayUI", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(sName, "GameplayHUD", StringComparison.OrdinalIgnoreCase) || string.Equals(sName, "GameplayUI", StringComparison.OrdinalIgnoreCase))
             {
                 SetState(MolimoInputState.Gameplay);
             }
@@ -585,6 +614,22 @@ namespace MolimoByLulucaGameDev
             {
                 ConsumeInputsForCurrentFrame();
                 OnGameplayMapPressed?.Invoke();
+            }
+        }
+        private void HandleGameplayInventory(InputAction.CallbackContext ctx)
+        {
+            if (!IsInputBlocked() && CurrentState == MolimoInputState.Gameplay)
+            {
+                ConsumeInputsForCurrentFrame();
+                OnGameplayInventoryPressed?.Invoke();
+            }
+        }
+        private void HandleGameplayEquipment(InputAction.CallbackContext ctx)
+        {
+            if (!IsInputBlocked() && CurrentState == MolimoInputState.Gameplay)
+            {
+                ConsumeInputsForCurrentFrame();
+                OnGameplayEquipmentPressed?.Invoke();
             }
         }
 

@@ -85,7 +85,7 @@ namespace MolimoByLulucaGameDev
         {
             if (inputManager == null) inputManager = MolimoInputManager.Instance;
             if (inputSettings == null && inputManager != null) inputSettings = inputManager.Settings;
-            if (hudController == null) hudController = FindFirstObjectByType<MolimoHudController>();
+            if (hudController == null) hudController = FindAnyObjectByType<MolimoHudController>();
         }
 
         private void Subscribe()
@@ -191,7 +191,7 @@ namespace MolimoByLulucaGameDev
 
         private void HandleSpecialAbility()
         {
-            if (hudController != null && hudController.UseSpecialSkill())
+            if (hudController != null && false /* Especial removido do HUD compacto v2 */)
             {
                 inputManager?.TriggerRumble(0.45f, 0.70f, 0.22f);
             }

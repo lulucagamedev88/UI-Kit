@@ -5,262 +5,134 @@ using UnityEngine.UI;
 namespace MolimoByLulucaGameDev
 {
     /// <summary>
-    /// Controlador oficial do HUD de Kim:
-    /// Retrato (à esquerda), Barra de Vida (Rubi Escuro), Barra de Stamina (Verde-oliva)
-    /// e Carga da Habilidade Especial (Ouro Champanhe / Marfim, apenas por derrotas confirmadas).
+    /// Controlador oficial e compacto do HUD de MOLIMO (v2):
+    /// Apenas Retrato do jogador, Vida (com rasto de dano animado), Stamina e XP/Nível.
+    /// Diálogo inicia sempre OCULTO e é exibido apenas sob demanda.
     /// </summary>
     public class MolimoHudController : MonoBehaviour
     {
-        [Header("Retrato da Guardiã — Kim")]
+        [Header("Retrato do Jogador")]
         [SerializeField] private Image portraitImage;
         [SerializeField] private Image portraitFrameImage;
-        [SerializeField] private GameObject criticalFrameOverlay;
+        [SerializeField] private Sprite normalFrameSprite;
+        [SerializeField] private Sprite criticalFrameSprite;
 
-        [Header("Barras Principais")]
-        [SerializeField] private MolimoSegmentedBar healthBar;
-        [SerializeField] private MolimoSegmentedBar staminaBar;
-        [SerializeField] private MolimoSpecialChargeBar specialChargeBar;
+        [Header("Barras Compactas")]
+        [SerializeField] private MolimoHealthDrainBar healthBar;
+        [SerializeField] private MolimoStaminaBar staminaBar;
+        [SerializeField] private MolimoXPBar xpBar;
 
-        [Header("Limites Configuráveis")]
+        [Header("Diálogo Sob Demanda (Oculto por padrão)")]
+        [SerializeField] private GameObject dialogueRoot;
+        [SerializeField] private TMP_Text dialogueSpeakerText;
+        [SerializeField] private TMP_Text dialogueLineText;
+
+        [Header("Configuração")]
         [SerializeField] [Range(0.1f, 0.5f)] private float criticalHealthThreshold = 0.25f;
-        [SerializeField] [Range(0.1f, 0.5f)] private float lowStaminaThreshold = 0.25f;
 
-        [Header("Indicadores de Estado & Região")]
-        [SerializeField] private TMP_Text conditionLabel;
-        [SerializeField] private TMP_Text regionTitleText;
-        [SerializeField] private TMP_Text regionSubtitleText;
-        [SerializeField] private TMP_Text aurumBalanceText;
-        [SerializeField] private TMP_Text interactionPromptText;
-        [SerializeField] private TMP_Text activeWeaponNameText;
-        [SerializeField] private TMP_Text stanceLabelText;
+        public MolimoHealthDrainBar HealthBar => healthBar;
+        public MolimoStaminaBar StaminaBar => staminaBar;
+        public MolimoXPBar XPBar => xpBar;
 
-        [Header("Slots Rápidos & Indicador Especial")]
-        [SerializeField] private MolimoQuickSlotView primaryWeaponSlot;
-        [SerializeField] private MolimoQuickSlotView shieldSlot;
-        [SerializeField] private MolimoQuickSlotView elixirSlot;
-        [SerializeField] private TMP_Text specialReadyStatusText;
-        [SerializeField] private Image specialReadyBadgeFrame;
-
-        private int _currentHp = 85;
-        private int _maxHp = 100;
-        private int _currentStamina = 70;
-        private int _maxStamina = 100;
-        private HudStateMode _currentMode = HudStateMode.Combate;
-
-        public HudStateMode CurrentMode => _currentMode;
-        public MolimoSpecialChargeBar SpecialChargeBar => specialChargeBar;
-
-        public void SetPortraitSprite(Sprite officialKimPortrait)
+        private void Awake()
         {
-            if (portraitImage != null && officialKimPortrait != null)
+            if (dialogueRoot != null) dialogueRoot.SetActive(false);
+        }
+
+        public void Configure(
+            Image portrait,
+            Image portraitFrame,
+            MolimoHealthDrainBar hp,
+            MolimoStaminaBar stamina,
+            MolimoXPBar xp,
+            Sprite normalFrame = null,
+            Sprite critFrame = null)
+        {
+            portraitImage = portrait;
+            portraitFrameImage = portraitFrame;
+            healthBar = hp;
+            staminaBar = stamina;
+            xpBar = xp;
+            if (normalFrame != null) normalFrameSprite = normalFrame;
+            if (critFrame != null) criticalFrameSprite = critFrame;
+            SyncPortraitFrame();
+        }
+
+        public void SetPortraitSprite(Sprite officialPortrait)
+        {
+            if (portraitImage != null && officialPortrait != null)
             {
-                portraitImage.sprite = officialKimPortrait;
+                portraitImage.sprite = officialPortrait;
             }
         }
 
-        public void ApplyHudState(HudStateMode mode)
+        public void SetVitality(int current, int max, bool instant = false)
         {
-            _currentMode = mode;
-
-            switch (mode)
-            {
-                case HudStateMode.Exploracao:
-                    SetVitality(100, 100);
-                    SetStamina(100, 100);
-                    if (specialChargeBar != null)
-                        specialChargeBar.SetChargeImmediate(Mathf.Max(1, Mathf.RoundToInt(specialChargeBar.RequiredDefeats * 0.4f)), specialChargeBar.RequiredDefeats);
-                    SetCondition("EXPLORAÇÃO", MolimoPalette.ChampagneGold);
-                    SetInteractionPrompt("[A] Examinar Altar da Luz Eterna");
-                    SetStance("Equilibrada");
-                    break;
-
-                case HudStateMode.Combate:
-                    SetVitality(85, 100);
-                    SetStamina(70, 100);
-                    if (specialChargeBar != null)
-                        specialChargeBar.SetChargeImmediate(Mathf.Max(1, Mathf.RoundToInt(specialChargeBar.RequiredDefeats * 0.6f)), specialChargeBar.RequiredDefeats);
-                    SetCondition("EM COMBATE", MolimoPalette.ChampagneGold);
-                    SetInteractionPrompt("[LB] Aparar Golpe Ancestral");
-                    SetStance("Guarda Ativa");
-                    break;
-
-                case HudStateMode.Critico:
-                    SetVitality(20, 100);
-                    SetStamina(55, 100);
-                    SetCondition("VIDA CRÍTICA", MolimoPalette.CriticalAlert);
-                    SetInteractionPrompt("[D-Pad ↑] Consumir Seiva Real (Urgente)");
-                    SetStance("Postura Defensiva");
-                    break;
-
-                case HudStateMode.HabilidadeDisponivel:
-                    SetVitality(85, 100);
-                    SetStamina(80, 100);
-                    specialChargeBar?.SetChargeImmediate(specialChargeBar.RequiredDefeats, specialChargeBar.RequiredDefeats);
-                    SetCondition("HABILIDADE PRONTA", MolimoPalette.RoyalIvory);
-                    SetInteractionPrompt("[Y] Libertar Luz da Guardiã");
-                    SetStance("Aura Real");
-                    break;
-
-                case HudStateMode.StaminaBaixa:
-                    SetVitality(75, 100);
-                    SetStamina(15, 100);
-                    SetCondition("STAMINA BAIXA", MolimoPalette.SandDust);
-                    SetInteractionPrompt("Aguardar recuperação de resistência");
-                    SetStance("Fôlego Reduzido");
-                    break;
-            }
-
-            RefreshSpecialStatusWidget();
-        }
-
-        public void SetVitality(int current, int max)
-        {
-            _maxHp = Mathf.Max(1, max);
-            _currentHp = Mathf.Clamp(current, 0, _maxHp);
-
-            float ratio = (float)_currentHp / _maxHp;
-            bool isCritical = ratio <= criticalHealthThreshold;
-
-            if (healthBar != null)
-            {
-                healthBar.SetTone(isCritical ? ProgressBarTone.Clay : ProgressBarTone.Ruby);
-                healthBar.SetValue(_currentHp, _maxHp, isCritical ? "CRÍTICA" : string.Empty);
-            }
-
-            if (criticalFrameOverlay != null)
-            {
-                criticalFrameOverlay.SetActive(isCritical);
-            }
+            if (healthBar == null) return;
+            healthBar.SetCriticalThreshold(criticalHealthThreshold);
+            healthBar.SetValue(current, max, instant);
+            SyncPortraitFrame();
         }
 
         public void ApplyDamage(int damageAmount)
         {
-            // Regra: Dano recebido NUNCA aumenta a carga especial.
-            SetVitality(_currentHp - Mathf.Max(0, damageAmount), _maxHp);
+            if (healthBar == null) return;
+            healthBar.ApplyDamage(damageAmount);
+            SyncPortraitFrame();
         }
 
         public void RestoreVitality(int amount)
         {
-            SetVitality(_currentHp + Mathf.Max(0, amount), _maxHp);
+            if (healthBar == null) return;
+            healthBar.Heal(amount);
+            SyncPortraitFrame();
         }
 
-        public void SetStamina(int current, int max)
+        public void SetStamina(float current, float max, bool instant = false)
         {
-            _maxStamina = Mathf.Max(1, max);
-            _currentStamina = Mathf.Clamp(current, 0, _maxStamina);
-
-            float ratio = (float)_currentStamina / _maxStamina;
-            bool isLow = ratio <= lowStaminaThreshold;
-
-            if (staminaBar != null)
-            {
-                staminaBar.SetTone(ProgressBarTone.Olive);
-                staminaBar.SetValue(_currentStamina, _maxStamina, isLow ? "BAIXA" : string.Empty);
-            }
+            staminaBar?.SetValue(current, max, instant);
         }
 
-        public void ConsumeStamina(int amount)
+        public void ConsumeStamina(float amount)
         {
-            SetStamina(_currentStamina - Mathf.Max(0, amount), _maxStamina);
+            staminaBar?.Consume(amount);
         }
 
-        public void RestoreEnergy(int amount)
+        public void RestoreEnergy(float amount)
         {
-            SetStamina(_currentStamina + Mathf.Max(0, amount), _maxStamina);
+            staminaBar?.Restore(amount);
         }
 
-        public void RegisterEnemyDefeated()
+        public void AddXP(int amount)
         {
-            specialChargeBar?.RegisterConfirmedEnemyDefeat();
-            RefreshSpecialStatusWidget();
+            xpBar?.AddXP(amount);
         }
 
-        public bool UseSpecialSkill()
+        public void SetXP(int xp, int maxXp, int level, bool instant = false)
         {
-            bool used = specialChargeBar != null && specialChargeBar.TryConsumeSpecialSkill();
-            RefreshSpecialStatusWidget();
-            return used;
+            xpBar?.SetXP(xp, maxXp, level, instant);
         }
 
-        /// <summary>
-        /// Sincroniza o indicador inferior direito "Luz da Guardiã" com o estado atual da Carga Especial.
-        /// </summary>
-        public void RefreshSpecialStatusWidget()
+        public void ShowDialogue(string speaker, string line)
         {
-            if (specialChargeBar == null) return;
-            bool ready = specialChargeBar.IsReady;
-            if (specialReadyStatusText != null)
-            {
-                specialReadyStatusText.text = ready
-                    ? "DISPONÍVEL · [Y]"
-                    : $"Carga: {specialChargeBar.CurrentDefeats}/{specialChargeBar.RequiredDefeats} derrotas";
-                specialReadyStatusText.color = ready ? MolimoPalette.RoyalIvory : MolimoPalette.AgedParchment;
-            }
-            if (specialReadyBadgeFrame != null)
-            {
-                specialReadyBadgeFrame.color = ready ? MolimoPalette.RoyalIvory : MolimoPalette.DeepBronze;
-            }
+            if (dialogueRoot == null) return;
+            if (dialogueSpeakerText != null) dialogueSpeakerText.text = speaker;
+            if (dialogueLineText != null) dialogueLineText.text = line;
+            dialogueRoot.SetActive(true);
         }
 
-        public void SetCondition(string text, Color color)
+        public void HideDialogue()
         {
-            if (conditionLabel == null) return;
-            conditionLabel.text = text;
-            conditionLabel.color = color;
+            if (dialogueRoot != null) dialogueRoot.SetActive(false);
         }
 
-        public void SetRegion(string title, string subtitle)
+        private void SyncPortraitFrame()
         {
-            if (regionTitleText != null) regionTitleText.text = title;
-            if (regionSubtitleText != null) regionSubtitleText.text = subtitle;
-        }
-
-        public void SetAurum(int amount)
-        {
-            if (aurumBalanceText != null)
-            {
-                aurumBalanceText.text = $"{amount:N0} Aurum";
-            }
-        }
-
-        public void SetInteractionPrompt(string prompt)
-        {
-            if (interactionPromptText != null)
-            {
-                interactionPromptText.text = prompt;
-            }
-        }
-
-        public void SetStance(string stance)
-        {
-            if (stanceLabelText != null)
-            {
-                stanceLabelText.text = $"Postura: {stance}";
-            }
-        }
-
-        public void SetEquippedLoadout(MolimoItemSO weapon, MolimoItemSO shield)
-        {
-            if (primaryWeaponSlot != null)
-            {
-                primaryWeaponSlot.SetItem(weapon, 1, weapon != null);
-            }
-            if (shieldSlot != null)
-            {
-                shieldSlot.SetItem(shield, 1, false);
-            }
-            if (activeWeaponNameText != null)
-            {
-                activeWeaponNameText.text = weapon != null ? weapon.DisplayName : "Desarmada";
-            }
-        }
-
-        public void SetQuickConsumable(MolimoItemSO elixir, int quantity)
-        {
-            if (elixirSlot != null)
-            {
-                elixirSlot.SetItem(elixir, quantity, false);
-            }
+            if (portraitFrameImage == null || healthBar == null) return;
+            bool crit = healthBar.IsCritical;
+            if (crit && criticalFrameSprite != null) portraitFrameImage.sprite = criticalFrameSprite;
+            else if (!crit && normalFrameSprite != null) portraitFrameImage.sprite = normalFrameSprite;
+            portraitFrameImage.color = crit ? new Color(0.85f, 0.35f, 0.35f, 1f) : Color.white;
         }
     }
 }

@@ -26,7 +26,7 @@ namespace MolimoByLulucaGameDev
         public static LevelTransitionController EnsureExists()
         {
             if (Instance != null) return Instance;
-            LevelTransitionController existing = FindFirstObjectByType<LevelTransitionController>();
+            LevelTransitionController existing = FindAnyObjectByType<LevelTransitionController>();
             if (existing != null)
             {
                 Instance = existing;
@@ -52,7 +52,7 @@ namespace MolimoByLulucaGameDev
         {
             if (_transitionCanvas == null)
             {
-                _transitionCanvas = FindFirstObjectByType<MolimoTransitionCanvasController>();
+                _transitionCanvas = FindAnyObjectByType<MolimoTransitionCanvasController>();
             }
             if (_transitionCanvas == null && transitionCanvasPrefab != null)
             {
@@ -75,6 +75,12 @@ namespace MolimoByLulucaGameDev
 
         private IEnumerator RunLevelTransitionRoutine(string targetSceneName, Func<IEnumerator> postLoadInit)
         {
+            if (!Application.CanStreamedLevelBeLoaded(targetSceneName))
+            {
+                Debug.LogError($"[LevelTransitionController] Cena '{targetSceneName}' não está registrada no Build Profile. Use Molimo -> UI Kit v2 -> 4. Registrar Cenas no Build Profile.");
+                yield break;
+            }
+
             _isTransitioning = true;
             Time.timeScale = 1f;
             MolimoInputManager.Instance?.SetState(MolimoInputState.Loading);

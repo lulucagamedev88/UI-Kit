@@ -115,6 +115,8 @@ namespace MolimoByLulucaGameDev
 
             input.OnGameplayPausePressed += HandleGamepadStartPressed;
             input.OnGameplayMapPressed += HandleGamepadMapPressed;
+            input.OnGameplayInventoryPressed += HandleGamepadInventoryPressed;
+            input.OnGameplayEquipmentPressed += HandleGamepadEquipmentPressed;
             input.OnUIPausePressed += HandleGamepadStartPressed;
             input.OnUICancelPressed += HandleGamepadBackPressed;
             input.OnUIPreviousTabPressed += HandleGamepadPreviousTab;
@@ -130,6 +132,8 @@ namespace MolimoByLulucaGameDev
             {
                 input.OnGameplayPausePressed -= HandleGamepadStartPressed;
                 input.OnGameplayMapPressed -= HandleGamepadMapPressed;
+                input.OnGameplayInventoryPressed -= HandleGamepadInventoryPressed;
+                input.OnGameplayEquipmentPressed -= HandleGamepadEquipmentPressed;
                 input.OnUIPausePressed -= HandleGamepadStartPressed;
                 input.OnUICancelPressed -= HandleGamepadBackPressed;
                 input.OnUIPreviousTabPressed -= HandleGamepadPreviousTab;
@@ -183,7 +187,7 @@ namespace MolimoByLulucaGameDev
 
             if (hudController != null)
             {
-                hudController.SetAurum(_aurumBalance);
+                // Aurum removido do HUD compacto v2
             }
         }
 
@@ -332,6 +336,8 @@ namespace MolimoByLulucaGameDev
 
         private void HandleGamepadStartPressed() => TogglePauseMenu();
         private void HandleGamepadMapPressed() => ToggleMap();
+        private void HandleGamepadInventoryPressed() => ToggleInventory();
+        private void HandleGamepadEquipmentPressed() => ToggleEquipment();
 
         private void HandleGamepadBackPressed()
         {
@@ -431,7 +437,7 @@ namespace MolimoByLulucaGameDev
 
         private void HandleActiveWeaponChanged(MolimoItemSO weapon, MolimoItemSO shield)
         {
-            if (hudController != null) hudController.SetEquippedLoadout(weapon, shield);
+            // Loadout removido do HUD compacto v2
         }
     }
 }
