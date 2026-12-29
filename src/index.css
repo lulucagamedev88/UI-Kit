@@ -1,0 +1,208 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian-void: #0D0B09;
+  --color-charcoal-basalt: #14110E;
+  --color-weathered-umber: #1D1712;
+  --color-ancestral-stone: #282119;
+  --color-deep-chamber: #120E0B;
+  --color-inset-panel: #17130F;
+
+  --color-royal-ivory: #EFE3C8;
+  --color-aged-parchment: #D8C7A4;
+  --color-sand-dust: #A69578;
+  --color-earth-umber: #5B4732;
+  --color-deep-bronze: #7A5E3B;
+
+  --color-antique-gold: #C8A25A;
+  --color-champagne-gold: #E6D3A3;
+  --color-guardian-sage: #EBD8AE;
+  --color-solar-amber: #C99848;
+  --color-dark-ruby: #8C2D2D;
+  --color-ruby-highlight: #A83B3B;
+  --color-ruby-shadow: #4A1212;
+  --color-critical-alert: #C76D5C;
+
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #0D0B09;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+.font-mono-tab {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official asymmetrical Sci-Fi cut: TL & BR chamfered 9px, TR & BL square */
+.clip-scifi {
+  clip-path: polygon(
+    9px 0%,
+    100% 0%,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    0% 100%,
+    0% 9px
+  );
+}
+
+.clip-chamfer-sm {
+  clip-path: polygon(
+    6px 0%,
+    100% 0%,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    0% 100%,
+    0% 6px
+  );
+}
+
+.clip-tab {
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 100%, 0% 100%);
+}
+
+/* Scanline subtle overlay matching btn_scifi_scanline */
+.scifi-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(239, 227, 200, 0.08) 0px,
+    rgba(239, 227, 200, 0.08) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Critical HP pulse (1.2s loop matching HUD_HealthBar_CriticalPulse.anim) */
+@keyframes molimo-critical-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow: 0 0 0 rgba(168, 59, 59, 0);
+  }
+  50% {
+    filter: brightness(1.28);
+    box-shadow: 0 0 12px rgba(199, 109, 92, 0.45);
+  }
+}
+
+.animate-critical-pulse {
+  animation: molimo-critical-pulse 1.2s ease-in-out infinite;
+}
+
+/* Caret blink matching UI_Caret_Blink.anim */
+@keyframes molimo-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  95% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-caret-blink {
+  animation: molimo-caret-blink 1s linear infinite;
+}
+
+/* Level up flash matching HUD_XPBar_LevelUp.anim (550ms) */
+@keyframes molimo-xp-flash {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-xp-flash {
+  animation: molimo-xp-flash 550ms ease-out forwards;
+}
+
+/* Diagonal sweep matching UI_Button_SciFi_Select.anim (420ms ease-out cubic) */
+@keyframes molimo-sweep {
+  0% {
+    transform: translateX(-115%) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-scifi-sweep {
+  animation: molimo-sweep 420ms cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #120E0B;
+}
+::-webkit-scrollbar-thumb {
+  background: #5B4732;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C8A25A;
+}
+
+/* Range slider styling matching Molimo gold/bronze aesthetic */
+input[type='range'].molimo-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #282119;
+  border: 1px solid #5B4732;
+  outline: none;
+}
+
+input[type='range'].molimo-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 18px;
+  background: #E6D3A3;
+  border: 1px solid #7A5E3B;
+  cursor: pointer;
+  clip-path: polygon(4px 0%, 100% 0%, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0% 100%, 0% 4px);
+}
+
+input[type='range'].molimo-slider::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  background: #E6D3A3;
+  border: 1px solid #7A5E3B;
+  border-radius: 0;
+  cursor: pointer;
+}
