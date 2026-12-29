@@ -117,6 +117,7 @@ namespace MolimoByLulucaGameDev
             input.OnGameplayMapPressed += HandleGamepadMapPressed;
             input.OnGameplayInventoryPressed += HandleGamepadInventoryPressed;
             input.OnGameplayEquipmentPressed += HandleGamepadEquipmentPressed;
+            input.OnGameplayCharacterPressed += HandleGamepadCharacterPressed;
             input.OnUIPausePressed += HandleGamepadStartPressed;
             input.OnUICancelPressed += HandleGamepadBackPressed;
             input.OnUIPreviousTabPressed += HandleGamepadPreviousTab;
@@ -134,6 +135,7 @@ namespace MolimoByLulucaGameDev
                 input.OnGameplayMapPressed -= HandleGamepadMapPressed;
                 input.OnGameplayInventoryPressed -= HandleGamepadInventoryPressed;
                 input.OnGameplayEquipmentPressed -= HandleGamepadEquipmentPressed;
+                input.OnGameplayCharacterPressed -= HandleGamepadCharacterPressed;
                 input.OnUIPausePressed -= HandleGamepadStartPressed;
                 input.OnUICancelPressed -= HandleGamepadBackPressed;
                 input.OnUIPreviousTabPressed -= HandleGamepadPreviousTab;
@@ -338,6 +340,7 @@ namespace MolimoByLulucaGameDev
         private void HandleGamepadMapPressed() => ToggleMap();
         private void HandleGamepadInventoryPressed() => ToggleInventory();
         private void HandleGamepadEquipmentPressed() => ToggleEquipment();
+        private void HandleGamepadCharacterPressed() => Debug.Log("[MolimoUI] OpenCharacter pressionado — painel de Personagem ainda não implementado.");
 
         private void HandleGamepadBackPressed()
         {
