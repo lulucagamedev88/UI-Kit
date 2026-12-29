@@ -621,12 +621,12 @@
       "actions": [
         {
           "name": "Navigate",
-          "type": "PassThrough",
+          "type": "Value",
           "id": "40a70c4e-ddfe-592d-b8dc-e4142cc069ba",
           "expectedControlType": "Vector2",
           "processors": "",
           "interactions": "",
-          "initialStateCheck": false
+          "initialStateCheck": true
         },
         {
           "name": "Submit",

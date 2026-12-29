@@ -51,6 +51,7 @@ namespace MolimoByLulucaGameDev
 
         private void Start()
         {
+            SubscribeGamepadEvents();
             SyncSessionState();
             ShowHudOnly();
         }
