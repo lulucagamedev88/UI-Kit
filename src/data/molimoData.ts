@@ -1,3 +1,8 @@
+import bagPouchIcon from '../assets/images/bag_pouch_icon_1798605586174.jpg';
+import letterItemIcon from '../assets/images/letter_item_icon_1798605587383.jpg';
+import letterForKimImg from '../assets/images/letter_for_kim_1798605585355.jpg';
+import basicHealthKitIcon from '../assets/images/basic_health_kit_icon_1798605586613.jpg';
+
 export type SectionView =
   | 'ALL'
   | 'MAIN_MENU'
@@ -5,7 +10,6 @@ export type SectionView =
   | 'CUTSCENE'
   | 'HUD'
   | 'WORLD_MAP'
-  | 'TRANSITIONS'
   | 'SOUND_KIT'
   | 'INVENTORY'
   | 'EQUIPMENT'
@@ -18,9 +22,8 @@ export const SECTION_LABELS: Record<SectionView, string> = {
   MAIN_MENU: 'Main Menu',
   REGISTRATION: 'Registration',
   CUTSCENE: 'Cutscene System',
-  HUD: 'HUD & Diálogo',
+  HUD: 'HUD',
   WORLD_MAP: 'Mapa',
-  TRANSITIONS: 'Transition Canvas',
   SOUND_KIT: 'Sound Kit',
   INVENTORY: 'Inventário',
   EQUIPMENT: 'Equipamento',
@@ -57,11 +60,73 @@ export interface SaveSlotData {
   aurumBalance: number;
 }
 
+export type MolimoResolution =
+  | '1920x1080'
+  | '1366x768'
+  | '2560x1440'
+  | '3840x2160'
+  | '3440x1440'
+  | '2560x1080';
+
+export type MolimoLanguageCode = 'pt-PT' | 'en-US' | 'es-ES';
+
 export interface MolimoSettings {
-  control: { deadzone: number; sensitivity: number; vibration: boolean };
-  audio: { masterVolume: number; musicVolume: number; sfxVolume: number; uiVolume: number };
-  display: { resolution: '1920x1080' | '2560x1080' | '3440x1440'; mode: 'Fullscreen' | 'Windowed' | 'Borderless'; vSync: boolean };
+  control: {
+    scheme: 'Teclado + Rato' | 'Gamepad';
+    deadzone: number;
+    sensitivity: number;
+    vibration: boolean;
+  };
+  audio: {
+    muted: boolean;
+    masterVolume: number;
+    musicVolume: number;
+    sfxVolume: number;
+    uiVolume: number;
+  };
+  language: {
+    code: MolimoLanguageCode;
+  };
+  display: {
+    resolution: MolimoResolution;
+    mode: 'Fullscreen' | 'Windowed' | 'Borderless';
+    vSync: boolean;
+  };
 }
+
+export type GameViewPresetId =
+  | 'FREE_ASPECT'
+  | 'ASPECT_16_9'
+  | 'ASPECT_16_10'
+  | 'FHD_1920_1080'
+  | 'WXGA_1366_768'
+  | 'QHD_2560_1440'
+  | 'UHD_3840_2160'
+  | 'ULTRAWIDE_3440_1440'
+  | 'ULTRAWIDE_2560_1080';
+
+export interface GameViewPreset {
+  id: GameViewPresetId;
+  label: string;
+  kind: 'free' | 'aspect' | 'fixed';
+  width: number;
+  height: number;
+  aspectLabel: string;
+  safeAreaKind: 'standard' | 'aspect_16_10' | 'ultrawide_21_9';
+  resolutionSetting?: MolimoResolution;
+}
+
+export const GAME_VIEW_PRESETS: GameViewPreset[] = [
+  { id: 'FREE_ASPECT', label: 'Free Aspect', kind: 'free', width: 1920, height: 1080, aspectLabel: 'Free', safeAreaKind: 'standard' },
+  { id: 'ASPECT_16_9', label: '16:9 Aspect', kind: 'aspect', width: 1920, height: 1080, aspectLabel: '16:9', safeAreaKind: 'standard' },
+  { id: 'ASPECT_16_10', label: '16:10 Aspect', kind: 'aspect', width: 1920, height: 1200, aspectLabel: '16:10', safeAreaKind: 'aspect_16_10' },
+  { id: 'FHD_1920_1080', label: 'Full HD (1920x1080)', kind: 'fixed', width: 1920, height: 1080, aspectLabel: '16:9', safeAreaKind: 'standard', resolutionSetting: '1920x1080' },
+  { id: 'WXGA_1366_768', label: 'WXGA (1366x768)', kind: 'fixed', width: 1366, height: 768, aspectLabel: '16:9', safeAreaKind: 'standard', resolutionSetting: '1366x768' },
+  { id: 'QHD_2560_1440', label: 'QHD (2560x1440)', kind: 'fixed', width: 2560, height: 1440, aspectLabel: '16:9', safeAreaKind: 'standard', resolutionSetting: '2560x1440' },
+  { id: 'UHD_3840_2160', label: '4K UHD (3840x2160)', kind: 'fixed', width: 3840, height: 2160, aspectLabel: '16:9', safeAreaKind: 'standard', resolutionSetting: '3840x2160' },
+  { id: 'ULTRAWIDE_3440_1440', label: '21:9 (3440x1440)', kind: 'fixed', width: 3440, height: 1440, aspectLabel: '21:9', safeAreaKind: 'ultrawide_21_9', resolutionSetting: '3440x1440' },
+  { id: 'ULTRAWIDE_2560_1080', label: '21:9_01 (2560x1080)', kind: 'fixed', width: 2560, height: 1080, aspectLabel: '21:9', safeAreaKind: 'ultrawide_21_9', resolutionSetting: '2560x1080' },
+];
 
 export const DEFAULT_SAVE_SLOTS: SaveSlotData[] = [1, 2, 3, 4].map((slotId) => ({
   slotId,
@@ -75,8 +140,9 @@ export const DEFAULT_SAVE_SLOTS: SaveSlotData[] = [1, 2, 3, 4].map((slotId) => (
 }));
 
 export const DEFAULT_SETTINGS: MolimoSettings = {
-  control: { deadzone: 0.15, sensitivity: 1.0, vibration: true },
-  audio: { masterVolume: 85, musicVolume: 75, sfxVolume: 85, uiVolume: 85 },
+  control: { scheme: 'Teclado + Rato', deadzone: 0.15, sensitivity: 1.0, vibration: true },
+  audio: { muted: false, masterVolume: 85, musicVolume: 75, sfxVolume: 85, uiVolume: 85 },
+  language: { code: 'pt-PT' },
   display: { resolution: '1920x1080', mode: 'Fullscreen', vSync: true },
 };
 
@@ -201,10 +267,60 @@ export const INVENTORY_ITEMS: MolimoItem[] = [
     description: 'Chave geométrica que destranca câmaras seladas dos antigos templos.',
     stats: [{ label: 'Acesso', value: 'Cripta Solis' }, { label: 'Cargas', value: '2' }],
   },
+  {
+    id: 'orbe-chama-solar', name: 'Orbe da Chama Solar', category: 'Relíquias', rarity: 'Sagrado',
+    sprite: '/assets/molimo/icon_relic_light.png', quantity: 1, price: 760,
+    description: 'Magia de ataque ancestral que conjura lanças solares contra inimigos em área.',
+    stats: [{ label: 'Dano Mágico', value: '68' }, { label: 'Custo Energia', value: '28 EN' }, { label: 'Elemento', value: 'Luz Solar' }],
+  },
+];
+
+export const BAG_ICON_SRC = bagPouchIcon;
+export const LETTER_ICON_SRC = letterItemIcon;
+export const LETTER_IMAGE_SRC = letterForKimImg;
+export const HEALTH_KIT_ICON_SRC = basicHealthKitIcon;
+
+export interface BagItemDef {
+  id: string;
+  name: string;
+  kind: 'letter' | 'health_kit' | 'loot';
+  sprite: string;
+  quantity: number;
+  category: string;
+  rarity: ItemRarity;
+  description: string;
+  stats?: Array<{ label: string; value: string }>;
+  sourceItem?: MolimoItem;
+}
+
+export const INITIAL_BAG_ITEMS: BagItemDef[] = [
+  {
+    id: 'carta-para-kim',
+    name: 'Carta',
+    kind: 'letter',
+    sprite: LETTER_ICON_SRC,
+    quantity: 1,
+    category: 'Documento',
+    rarity: 'Nobre',
+    description: 'Carta selada destinada a Kim. Clique para abrir e ler a imagem da carta.',
+  },
+  {
+    id: 'kit-base-saude',
+    name: 'Kit Base de Saúde',
+    kind: 'health_kit',
+    sprite: HEALTH_KIT_ICON_SRC,
+    quantity: 1,
+    category: 'Cura Básica',
+    rarity: 'Comum',
+    description: 'Kit médico básico da Guardiã. Só restaura vitalidade se a saúde estiver crítica (≤ 25 PV).',
+    stats: [{ label: 'Restauração', value: '+35 PV' }, { label: 'Condição', value: 'Saúde Crítica (≤ 25 PV)' }],
+  },
 ];
 
 export const SHOP_STOCK: MolimoItem[] = [
+  { ...INVENTORY_ITEMS[0], stock: 1 },
   { ...INVENTORY_ITEMS[2], stock: 1 },
+  { ...INVENTORY_ITEMS[15], stock: 2 },
   { ...INVENTORY_ITEMS[6], stock: 1 },
   { ...INVENTORY_ITEMS[9], stock: 1 },
   { ...INVENTORY_ITEMS[11], stock: 3 },
@@ -220,12 +336,6 @@ export interface EquipSlotDef {
 }
 
 export const INITIAL_EQUIPMENT: EquipSlotDef[] = [
-  { id: 'Diadema', label: 'Diadema', item: INVENTORY_ITEMS[6], isLeft: true },
-  { id: 'Peitoral', label: 'Peitoral', item: INVENTORY_ITEMS[5], isLeft: true },
-  { id: 'Manto', label: 'Manto', item: INVENTORY_ITEMS[7], isLeft: true },
-  { id: 'Grevas', label: 'Grevas', item: INVENTORY_ITEMS[8], isLeft: true },
+  { id: 'Escudo Ancestral', label: 'Escudo', item: INVENTORY_ITEMS[1], isLeft: true },
   { id: 'Arma Principal', label: 'Arma Principal', item: INVENTORY_ITEMS[0], isLeft: false },
-  { id: 'Escudo Ancestral', label: 'Escudo', item: INVENTORY_ITEMS[1], isLeft: false },
-  { id: 'Amuleto', label: 'Amuleto', item: INVENTORY_ITEMS[10], isLeft: false },
-  { id: 'Anel', label: 'Anel', item: INVENTORY_ITEMS[9], isLeft: false },
 ];

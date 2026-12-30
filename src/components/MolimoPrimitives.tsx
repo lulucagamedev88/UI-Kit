@@ -6,9 +6,10 @@ export const MolimoPanel: React.FC<{
   tier?: 'simple' | 'royal' | 'ancestral';
   flush?: boolean;
   showVeins?: boolean;
+  fill?: boolean;
   children: React.ReactNode;
-}> = ({ tabTitle, tabRight, tier = 'royal', flush = false, showVeins = false, children }) => (
-  <div className="molimo-panel">
+}> = ({ tabTitle, tabRight, tier = 'royal', flush = false, showVeins = false, fill = false, children }) => (
+  <div className={`molimo-panel ${fill ? 'fill' : ''}`}>
     {(tabTitle || tabRight) && (
       <div className="molimo-panel-tabs">
         {tabTitle ? <div className="molimo-panel-tab">{tabTitle}</div> : <span />}
@@ -17,7 +18,7 @@ export const MolimoPanel: React.FC<{
     )}
     <div className={`molimo-panel-body ${tier} ${flush ? 'flush' : ''}`}>
       {showVeins && <div className="veins-layer" style={{ opacity: 0.045 }} />}
-      <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
+      <div style={{ position: 'relative', zIndex: 1, ...(fill ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : {}) }}>{children}</div>
     </div>
   </div>
 );
@@ -26,16 +27,29 @@ export const MolimoButton: React.FC<{
   children: React.ReactNode;
   onClick?: () => void;
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  shape?: 'chamfer' | 'rect';
   compact?: boolean;
   diamond?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
-}> = ({ children, onClick, variant = 'secondary', compact = false, diamond = false, disabled = false, fullWidth = false }) => (
+  gpId?: string;
+}> = ({
+  children,
+  onClick,
+  variant = 'secondary',
+  shape = 'rect',
+  compact = false,
+  diamond = false,
+  disabled = false,
+  fullWidth = false,
+  gpId,
+}) => (
   <button
     type="button"
     disabled={disabled}
+    data-gp-id={gpId}
     onClick={onClick}
-    className={`molimo-btn ${variant} ${compact ? 'compact' : ''}`}
+    className={`molimo-btn ${variant} ${shape} ${compact ? 'compact' : ''}`}
     style={fullWidth ? { width: '100%' } : undefined}
   >
     {diamond && <span style={{ fontSize: 7 }}>◆</span>}
@@ -43,12 +57,13 @@ export const MolimoButton: React.FC<{
   </button>
 );
 
-export const ArchTab: React.FC<{ active: boolean; onClick: () => void; children: React.ReactNode }> = ({
+export const ArchTab: React.FC<{ active: boolean; onClick: () => void; gpId?: string; children: React.ReactNode }> = ({
   active,
   onClick,
+  gpId,
   children,
 }) => (
-  <button type="button" className={`arch-tab ${active ? 'active' : ''}`} onClick={onClick}>
+  <button type="button" data-gp-id={gpId} className={`arch-tab ${active ? 'active' : ''}`} onClick={onClick}>
     {children}
   </button>
 );
@@ -135,12 +150,13 @@ export const LabeledSlider: React.FC<{
   </div>
 );
 
-export const LabeledToggle: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void }> = ({
+export const LabeledToggle: React.FC<{ label: string; checked: boolean; gpId?: string; onChange: (v: boolean) => void }> = ({
   label,
   checked,
+  gpId,
   onChange,
 }) => (
-  <label className="toggle-row">
+  <label className="toggle-row" data-gp-id={gpId} onClick={() => undefined}>
     <span>{label}</span>
     <input
       type="checkbox"
