@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MOLIMO"
+rootProject.name = "MOLIMO UI Kit"
 include(":app")
