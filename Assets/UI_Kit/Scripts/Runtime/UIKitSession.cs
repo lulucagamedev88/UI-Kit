@@ -42,7 +42,15 @@ namespace MolimoByLulucaGameDev
         public bool hasUnsavedChanges;
 
         public bool IsGameplayPaused { get; set; }
+        public bool IsPauseMenuOpen { get; set; }
+        public bool IsWorldMapOpen { get; set; }
+        public bool IsInventoryOpen { get; set; }
         public bool IsExternalModalOpen { get; set; }
+
+        public void SyncGameplayPauseState()
+        {
+            IsGameplayPaused = IsPauseMenuOpen || IsWorldMapOpen || IsInventoryOpen;
+        }
 
         public List<UIKitSaveSlotData> saveSlots = new List<UIKitSaveSlotData>();
         public UIKitSettingsData settings = new UIKitSettingsData();
@@ -105,6 +113,9 @@ namespace MolimoByLulucaGameDev
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            IsPauseMenuOpen = false;
+            IsWorldMapOpen = false;
+            IsInventoryOpen = false;
             IsGameplayPaused = false;
             IsExternalModalOpen = false;
             if (Time.timeScale <= 0f) Time.timeScale = 1f;
@@ -190,6 +201,9 @@ namespace MolimoByLulucaGameDev
             playerStamina = 62f;
             playerXp = 65f;
             hasUnsavedChanges = false;
+            IsPauseMenuOpen = false;
+            IsWorldMapOpen = false;
+            IsInventoryOpen = false;
             IsGameplayPaused = false;
             IsExternalModalOpen = false;
             Time.timeScale = 1f;

@@ -146,7 +146,8 @@ export const EquipmentView: React.FC<{
   onChangeHp: React.Dispatch<React.SetStateAction<number>>;
   bagItems: BagItemDef[];
   onConsumeHealthKit: () => void;
-}> = ({ showGrid, showVeins, playerHp, onChangeHp, bagItems, onConsumeHealthKit }) => {
+  active?: boolean;
+}> = ({ showGrid, showVeins, playerHp, onChangeHp, bagItems, onConsumeHealthKit, active = true }) => {
   const { t } = useI18n();
   const [slots, setSlots] = useState(INITIAL_EQUIPMENT);
   const [selectedId, setSelectedId] = useState<'Escudo Ancestral' | 'Arma Principal' | 'Sacola'>('Arma Principal');
@@ -205,6 +206,7 @@ export const EquipmentView: React.FC<{
   }, [onChangeHp, onConsumeHealthKit, playerHp, t.equipment]);
 
   useEffect(() => {
+    if (!active) return;
     const onGamepadCmd = (ev: Event) => {
       const detail = (ev as CustomEvent<{ type: string }>).detail;
       if (!detail) return;
@@ -254,7 +256,7 @@ export const EquipmentView: React.FC<{
 
     window.addEventListener('molimo-gamepad-cmd', onGamepadCmd);
     return () => window.removeEventListener('molimo-gamepad-cmd', onGamepadCmd);
-  }, [activeEquipSlot, bagItems, compatible, handleBagItemClick, letterOpen, selectedBagItem, selectedId, t.equipment]);
+  }, [active, activeEquipSlot, bagItems, compatible, handleBagItemClick, letterOpen, selectedBagItem, selectedId, t.equipment]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

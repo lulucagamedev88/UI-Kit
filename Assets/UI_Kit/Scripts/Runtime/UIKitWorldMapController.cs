@@ -136,7 +136,7 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
-            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsPauseMenuOpen) return;
 
             float dt = Time.unscaledDeltaTime;
 
@@ -197,7 +197,7 @@ namespace MolimoByLulucaGameDev
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (mapViewport == null || (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused)) return;
+            if (mapViewport == null || (UIKitSession.Instance != null && UIKitSession.Instance.IsPauseMenuOpen)) return;
             _isDragging = true;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(mapViewport, eventData.position, eventData.pressEventCamera, out _dragStartLocal);
             _dragStartPan = _targetPan;
@@ -205,7 +205,7 @@ namespace MolimoByLulucaGameDev
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (!_isDragging || mapViewport == null || (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused)) return;
+            if (!_isDragging || mapViewport == null || (UIKitSession.Instance != null && UIKitSession.Instance.IsPauseMenuOpen)) return;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(mapViewport, eventData.position, eventData.pressEventCamera, out Vector2 currentLocal);
             Vector2 delta = currentLocal - _dragStartLocal;
             _targetPan.x = Mathf.Clamp(_dragStartPan.x + delta.x, -panLimit.x, panLimit.x);
@@ -219,7 +219,7 @@ namespace MolimoByLulucaGameDev
 
         public void OnScroll(PointerEventData eventData)
         {
-            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsPauseMenuOpen) return;
             float delta = eventData.scrollDelta.y > 0f ? 0.12f : -0.12f;
             _targetZoom = Mathf.Clamp(_targetZoom + delta, minZoom, maxZoom);
             RefreshZoomText();

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export type XboxButton = 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'START' | 'VIEW';
+export type XboxButton = 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'START' | 'VIEW' | 'DPAD_UP';
 export type NavDirection = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 
 export interface UnityInputBindingSpec {
@@ -60,13 +60,22 @@ export const UNITY_INPUT_SYSTEM_BINDINGS: UnityInputBindingSpec[] = [
     csharpEvent: 'OnDetailsOrFilter()',
   },
   {
-    action: 'UI/Map',
+    action: 'UI/MapToggle',
     actionType: 'Button',
-    xboxControl: 'View (select)',
+    xboxControl: 'D-Pad ↑ (dpad/up)',
+    bindingPath: '<Gamepad>/dpad/up',
+    keyboardFallback: 'M',
+    uiAction: 'Abrir / Fechar World Map (pausa gameplay)',
+    csharpEvent: 'UIKitWorldMapToggle.ToggleWorldMap()',
+  },
+  {
+    action: 'UI/InventoryToggle',
+    actionType: 'Button',
+    xboxControl: 'View / Center Esq. (select)',
     bindingPath: '<Gamepad>/select',
-    keyboardFallback: 'M / F8',
-    uiAction: 'Abrir / Fechar Mapa Interativo',
-    csharpEvent: 'OnMapToggle()',
+    keyboardFallback: 'I (Unity) / F8',
+    uiAction: 'Abrir / Fechar Inventário (pausa gameplay)',
+    csharpEvent: 'UIKitInventoryToggle.ToggleInventory()',
   },
   {
     action: 'UI/Pause',
@@ -119,6 +128,7 @@ export const UNITY_UI_INPUT_ACTIONS_JSON = `{
         { "name": "SecondaryAction", "type": "Button" },
         { "name": "DetailsOrFilter", "type": "Button" },
         { "name": "Map", "type": "Button" },
+        { "name": "InventoryToggle", "type": "Button" },
         { "name": "Pause", "type": "Button" },
         { "name": "PrevTab", "type": "Button" },
         { "name": "NextTab", "type": "Button" },
@@ -138,7 +148,9 @@ export const UNITY_UI_INPUT_ACTIONS_JSON = `{
         { "path": "<Keyboard>/escape", "action": "Cancel" },
         { "path": "<Gamepad>/buttonWest", "action": "SecondaryAction" },
         { "path": "<Gamepad>/buttonNorth", "action": "DetailsOrFilter" },
-        { "path": "<Gamepad>/select", "action": "Map" },
+        { "path": "<Gamepad>/select", "action": "InventoryToggle" },
+        { "path": "<Keyboard>/i", "action": "InventoryToggle" },
+        { "path": "<Gamepad>/dpad/up", "action": "Map" },
         { "path": "<Keyboard>/m", "action": "Map" },
         { "path": "<Gamepad>/start", "action": "Pause" },
         { "path": "<Keyboard>/f9", "action": "Pause" },
@@ -264,7 +276,7 @@ export function findNextSpatialFocusId(
 export function useXboxGamepadPolling(options: {
   deadzone: number;
   onNavigate: (dir: NavDirection) => void;
-  onButton: (btn: XboxButton) => void;
+  onButton: (btn: XboxButton) => boolean | void;
   onRightStick?: (rx: number, ry: number, zoomDelta: number) => void;
 }) {
   const [connectedName, setConnectedName] = useState<string | null>(null);
@@ -274,6 +286,7 @@ export function useXboxGamepadPolling(options: {
   optsRef.current = options;
 
   const prevButtonsRef = useRef<boolean[]>([]);
+  const dpadUpConsumedRef = useRef<boolean>(false);
   const lastDirTimeRef = useRef<number>(0);
   const lastDirRef = useRef<NavDirection | null>(null);
   const connectedNameRef = useRef<string | null>(null);
@@ -347,12 +360,22 @@ export function useXboxGamepadPolling(options: {
           prev[idx] = pressed;
         }
 
+        // Edge-triggered D-Pad Up (button 12): toggles World Map during gameplay
+        const dpadUpPressed = Boolean(pad.buttons[12]?.pressed);
+        if (dpadUpPressed && !prev[12]) {
+          setLastInputDevice('gamepad');
+          dpadUpConsumedRef.current = optsRef.current.onButton('DPAD_UP') === true;
+        } else if (!dpadUpPressed) {
+          dpadUpConsumedRef.current = false;
+        }
+        prev[12] = dpadUpPressed;
+
         // D-Pad (12..15) or Left Stick (axes 0, 1)
         const lx = Math.abs(pad.axes[0] ?? 0) > dz ? (pad.axes[0] ?? 0) : 0;
         const ly = Math.abs(pad.axes[1] ?? 0) > dz ? (pad.axes[1] ?? 0) : 0;
 
         let dir: NavDirection | null = null;
-        if (pad.buttons[12]?.pressed || ly < -0.45) dir = 'UP';
+        if ((dpadUpPressed && !dpadUpConsumedRef.current) || ly < -0.45) dir = 'UP';
         else if (pad.buttons[13]?.pressed || ly > 0.45) dir = 'DOWN';
         else if (pad.buttons[14]?.pressed || lx < -0.45) dir = 'LEFT';
         else if (pad.buttons[15]?.pressed || lx > 0.45) dir = 'RIGHT';

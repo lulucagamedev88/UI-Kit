@@ -87,6 +87,7 @@ const HIERARCHY_UNITY: Array<{ view: SectionView; icon: React.ReactNode; key: st
 ];
 
 const REVIEW_PILLAR_KEYS = ['hud', 'inventory', 'equipment', 'shop', 'palette', 'borders'] as const;
+const GAMEPLAY_VIEWS: ReadonlySet<SectionView> = new Set(['HUD', 'INVENTORY', 'EQUIPMENT', 'SHOP']);
 
 export default function App() {
   const [settings, setSettings] = useState<MolimoSettings>(() => {
@@ -132,11 +133,12 @@ function AppShell({
   const [showVeins, setShowVeins] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
-  const [pauseSub, setPauseSub] = useState<'MENU' | 'SETTINGS' | 'RESTART_CONFIRM' | 'QUIT_CONFIRM'>('MENU');
+  const [pauseSub, setPauseSub] = useState<'MENU' | 'EQUIPMENT' | 'SETTINGS' | 'RESTART_CONFIRM' | 'QUIT_CONFIRM'>('MENU');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [openSettingsSignal, setOpenSettingsSignal] = useState(0);
   const [gpFocusId, setGpFocusId] = useState<string | null>(null);
   const returnFromMapViewRef = useRef<SectionView>('HUD');
+  const returnFromInventoryViewRef = useRef<SectionView>('HUD');
   const [status, setStatus] = useState(() => t.statusBar.ready);
   const [activeSlotId, setActiveSlotId] = useState(1);
   const [playerHp, setPlayerHp] = useState(78);
@@ -183,17 +185,19 @@ function AppShell({
     setStatus(t.statusBar.ready);
   }, [lang, t.statusBar.ready]);
 
-  useEffect(() => {
-    if (!hudAutoRecover || hudStamina >= 100) return;
-    const t = setTimeout(() => setHudStamina((s) => Math.min(100, s + 2)), 650);
-    return () => clearTimeout(t);
-  }, [hudAutoRecover, hudStamina]);
+  const isGameplayPaused = pauseOpen || activeView === 'WORLD_MAP' || activeView === 'INVENTORY';
 
   useEffect(() => {
-    if (!hudAutoRecover || hudXp >= 100) return;
+    if (isGameplayPaused || !hudAutoRecover || hudStamina >= 100) return;
+    const t = setTimeout(() => setHudStamina((s) => Math.min(100, s + 2)), 650);
+    return () => clearTimeout(t);
+  }, [hudAutoRecover, hudStamina, isGameplayPaused]);
+
+  useEffect(() => {
+    if (isGameplayPaused || !hudAutoRecover || hudXp >= 100) return;
     const t = setTimeout(() => setHudXp((x) => Math.min(100, x + 2)), 650);
     return () => clearTimeout(t);
-  }, [hudAutoRecover, hudXp]);
+  }, [hudAutoRecover, hudXp, isGameplayPaused]);
 
   useEffect(() => {
     if (activeView !== 'CUTSCENE' && activeView !== 'ALL' && cutscenePlaying) {
@@ -300,7 +304,15 @@ function AppShell({
     setStatus(t.statusBar.mapClosed(t.sections[fallback]));
   }, [t.sections, t.statusBar]);
 
-  const handleXboxButton = useCallback((btn: XboxButton) => {
+  const closeInventoryLayer = useCallback(() => {
+    const fallback = returnFromInventoryViewRef.current === 'INVENTORY' ? 'HUD' : returnFromInventoryViewRef.current;
+    playUiSound('exit');
+    setActiveView(fallback);
+    setGpFocusId(null);
+    setStatus(t.statusBar.inventoryClosed(t.sections[fallback]));
+  }, [t.sections, t.statusBar]);
+
+  const handleXboxButton = useCallback((btn: XboxButton): boolean => {
     if (btn === 'START') {
       playUiSound(pauseOpen ? 'exit' : 'enter');
       setPauseOpen((prev) => {
@@ -309,25 +321,44 @@ function AppShell({
         return next;
       });
       setGpFocusId(null);
-      return;
+      return true;
     }
 
-    if (btn === 'VIEW') {
-      if (pauseOpen) {
-        setPauseOpen(false);
-        setPauseSub('MENU');
+    if (btn === 'DPAD_UP') {
+      // Nunca abre/fecha o mapa através do Pause Menu nem por cima de modais
+      if (pauseOpen || checklistOpen) {
+        return false;
       }
-      setChecklistOpen(false);
       if (activeView === 'WORLD_MAP') {
         closeMapLayer();
-      } else {
+        return true;
+      }
+      if (GAMEPLAY_VIEWS.has(activeView)) {
         playUiSound('enter');
         returnFromMapViewRef.current = activeView;
         setActiveView('WORLD_MAP');
         setGpFocusId('map-node-central');
         setStatus(t.statusBar.mapOpened);
+        return true;
       }
-      return;
+      return false;
+    }
+
+    if (btn === 'VIEW') {
+      // Botão Center Esquerdo (View/Select) abre e fecha o Inventário, nunca o Mapa
+      if (pauseOpen || checklistOpen) {
+        return false;
+      }
+      if (activeView === 'INVENTORY') {
+        closeInventoryLayer();
+      } else {
+        playUiSound('enter');
+        returnFromInventoryViewRef.current = activeView === 'WORLD_MAP' ? returnFromMapViewRef.current : activeView;
+        setActiveView('INVENTORY');
+        setGpFocusId(null);
+        setStatus(t.statusBar.inventoryOpened);
+      }
+      return true;
     }
 
     if (btn === 'A') {
@@ -340,12 +371,20 @@ function AppShell({
         window.setTimeout(() => el.classList.remove('gp-pressed'), 120);
         el.click();
       }
-      return;
+      return true;
     }
 
     // UI/Cancel (<Gamepad>/buttonEast): fecha apenas a camada superior
     if (btn === 'B') {
       if (pauseOpen) {
+        if (pauseSub === 'EQUIPMENT') {
+          const handledByEquip = dispatchGamepadCmd('B');
+          if (handledByEquip) return true;
+          playUiSound('exit');
+          setPauseSub('MENU');
+          setGpFocusId('pause-equipment');
+          return true;
+        }
         playUiSound('exit');
         if (pauseSub !== 'MENU') {
           setPauseSub('MENU');
@@ -353,34 +392,45 @@ function AppShell({
           setPauseOpen(false);
         }
         setGpFocusId(null);
-        return;
+        return true;
       }
       if (checklistOpen) {
         playUiSound('exit');
         setChecklistOpen(false);
         setGpFocusId(null);
-        return;
+        return true;
       }
       const handledByView = dispatchGamepadCmd('B');
-      if (handledByView) return;
+      if (handledByView) return true;
 
       if (activeView === 'WORLD_MAP') {
         closeMapLayer();
-        return;
+        return true;
+      }
+      if (activeView === 'INVENTORY') {
+        closeInventoryLayer();
+        return true;
       }
       if (activeView !== 'MAIN_MENU') {
         playUiSound('exit');
         navigate('MAIN_MENU');
       }
-      return;
+      return true;
     }
 
-    if (pauseOpen || checklistOpen) return;
+    if (pauseOpen && pauseSub === 'EQUIPMENT' && (btn === 'X' || btn === 'Y' || btn === 'LB' || btn === 'RB')) {
+      dispatchGamepadCmd(btn);
+      return true;
+    }
+
+    if (pauseOpen || checklistOpen) return false;
 
     if (btn === 'X' || btn === 'Y' || btn === 'LB' || btn === 'RB') {
       dispatchGamepadCmd(btn);
+      return true;
     }
-  }, [activeView, checklistOpen, closeMapLayer, dispatchGamepadCmd, gpFocusId, navigate, pauseOpen, pauseSub, resolveScope, t.statusBar.mapOpened]);
+    return false;
+  }, [activeView, checklistOpen, closeInventoryLayer, closeMapLayer, dispatchGamepadCmd, gpFocusId, navigate, pauseOpen, pauseSub, resolveScope, t.statusBar.inventoryOpened, t.statusBar.mapOpened]);
 
   const { connectedName, lastInputDevice, setLastInputDevice } = useXboxGamepadPolling({
     deadzone: settings.control.deadzone,
@@ -455,7 +505,7 @@ function AppShell({
       }
 
       const k = e.key.toUpperCase();
-      if (k === 'M') { e.preventDefault(); handleXboxButton('VIEW'); }
+      if (k === 'M') { e.preventDefault(); handleXboxButton('DPAD_UP'); }
       else if (k === 'G') { playUiSound('select'); setShowGrid((v) => !v); }
       else if (k === 'V') { playUiSound('select'); setShowVeins((v) => !v); }
       else if (k === 'H') { playUiSound('select'); setLeftOpen((v) => !v); }
@@ -527,7 +577,7 @@ function AppShell({
 
         <div className="topbar-group">
           <span className="res-chip">{activeGameViewPreset.label} · {activeGameViewPreset.aspectLabel}</span>
-          <button type="button" title={t.topbar.mapTitle} className={`icon-toggle ${activeView === 'WORLD_MAP' ? 'active' : ''}`} onClick={() => handleXboxButton('VIEW')}>
+          <button type="button" title={t.topbar.mapTitle} className={`icon-toggle ${activeView === 'WORLD_MAP' ? 'active' : ''}`} onClick={() => handleXboxButton('DPAD_UP')}>
             <MapIcon size={14} />
           </button>
           <button type="button" title={t.topbar.equipTitle} className={`icon-toggle ${activeView === 'EQUIPMENT' ? 'active' : ''}`} onClick={() => navigate('EQUIPMENT')}>
@@ -777,6 +827,7 @@ function AppShell({
                       setHasUnsavedChanges(true);
                       setStatus(t.statusBar.healthKitUsed);
                     }}
+                    active={!(pauseOpen && pauseSub === 'EQUIPMENT')}
                   />
                 )}
                 {(showAll || activeView === 'SHOP') && (
@@ -1081,8 +1132,11 @@ function AppShell({
         </div>
 
         <div className="xbox-prompt-group">
+          <button type="button" className="xbox-prompt-chip" onClick={() => handleXboxButton('DPAD_UP')}>
+            <span className="xbox-btn-badge btn-shoulder">D-Pad ↑</span> {t.xboxBar.map}
+          </button>
           <button type="button" className="xbox-prompt-chip" onClick={() => handleXboxButton('VIEW')}>
-            <span className="xbox-btn-badge btn-shoulder">View</span> {t.xboxBar.map}
+            <span className="xbox-btn-badge btn-shoulder">View</span> {t.xboxBar.inventory}
           </button>
           <button type="button" className="xbox-prompt-chip" onClick={() => handleXboxButton('START')}>
             <span className="xbox-btn-badge btn-shoulder">Start</span> {t.xboxBar.pause}
@@ -1145,6 +1199,18 @@ function AppShell({
                 </button>
                 <button
                   type="button"
+                  data-gp-id="pause-equipment"
+                  className="hld-pause-btn"
+                  onClick={() => {
+                    playUiSound('enter');
+                    setPauseSub('EQUIPMENT');
+                    setGpFocusId(null);
+                  }}
+                >
+                  {t.pause.equipment}
+                </button>
+                <button
+                  type="button"
                   data-gp-id="pause-restart"
                   className="hld-pause-btn"
                   onClick={() => {
@@ -1180,6 +1246,59 @@ function AppShell({
                   {t.pause.mainMenu}
                 </button>
               </div>
+            </div>
+          )}
+
+          {pauseSub === 'EQUIPMENT' && (
+            <div
+              className="desktop-scroll"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'relative',
+                width: 'min(1080px, 94vw)',
+                maxHeight: '88vh',
+                padding: '14px 16px',
+                background: 'var(--void-deep)',
+                border: '1px solid rgba(200, 162, 90, 0.36)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <MolimoButton
+                  gpId="pause-equip-back"
+                  compact
+                  variant="ghost"
+                  onClick={() => {
+                    playUiSound('exit');
+                    setPauseSub('MENU');
+                    setGpFocusId('pause-equipment');
+                  }}
+                >
+                  {t.pause.backToPause}
+                </MolimoButton>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--sand)' }}>
+                  [LB / RB] Slot · [X] Quick-Swap · [Y] Sacola
+                </span>
+              </div>
+              <EquipmentView
+                showGrid={showGrid}
+                showVeins={showVeins}
+                playerHp={playerHp}
+                onChangeHp={setPlayerHp}
+                bagItems={bagItems}
+                onConsumeHealthKit={() => {
+                  setBagItems((prev) =>
+                    prev
+                      .map((b) => (b.id === 'kit-base-saude' ? { ...b, quantity: b.quantity - 1 } : b))
+                      .filter((b) => b.quantity > 0),
+                  );
+                  setHasUnsavedChanges(true);
+                  setStatus(t.statusBar.healthKitUsed);
+                }}
+                active={pauseOpen && pauseSub === 'EQUIPMENT'}
+              />
             </div>
           )}
 

@@ -90,6 +90,7 @@ export interface Translations {
     prevTab: string;
     nextTab: string;
     map: string;
+    inventory: string;
     pause: string;
     padActive: string;
     keyboardPad: string;
@@ -100,6 +101,8 @@ export interface Translations {
     sceneActive: (label: string, preset: string) => string;
     mapClosed: (label: string) => string;
     mapOpened: string;
+    inventoryClosed: (label: string) => string;
+    inventoryOpened: string;
     saveWritten: (slotId: number, name: string) => string;
     savesCleared: string;
     gameViewChanged: (label: string, aspect: string) => string;
@@ -112,6 +115,8 @@ export interface Translations {
     title: string;
     subtitle: string;
     resume: string;
+    equipment: string;
+    backToPause: string;
     restart: string;
     settings: string;
     mainMenu: string;
@@ -385,7 +390,7 @@ const PT_PT: Translations = {
     view: 'Vista',
     checklist: 'Checklist',
     validate: 'Validar',
-    mapTitle: 'Mapa Interativo [View / M]',
+    mapTitle: 'World Map [D-Pad ↑ / M]',
     equipTitle: 'Equipamentos [9]',
     pauseTitle: 'Pausa Rápida [Start / F9]',
     hierarchyTitle: 'Alternar Hierarquia [H]',
@@ -460,6 +465,7 @@ const PT_PT: Translations = {
     prevTab: 'PrevTab',
     nextTab: 'NextTab',
     map: 'Mapa [M]',
+    inventory: 'Inventário [F8]',
     pause: 'Pause [F9]',
     padActive: '● XBOX PAD ATIVO',
     keyboardPad: '○ TECLADO [SETAS] / XBOX PAD',
@@ -468,8 +474,10 @@ const PT_PT: Translations = {
     ready: 'Unity 6.5 Workbench pronto · 1920×1080 (16:9) · Input System: New',
     shortcuts: '[G] Grade · [V] Veins · [H] Hierarquia · [I] Inspector',
     sceneActive: (l, p) => `Cena / Módulo ativo: ${l} · ${p}`,
-    mapClosed: (l) => `Mapa fechado · Retorno a ${l}`,
-    mapOpened: 'UI/Map (<Gamepad>/select): Mapa Interativo aberto',
+    mapClosed: (l) => `World Map fechado · Gameplay retomada (${l})`,
+    mapOpened: 'UI/MapToggle (<Gamepad>/dpad/up): World Map aberto · Gameplay pausada',
+    inventoryClosed: (l) => `Inventário fechado · Gameplay retomada (${l})`,
+    inventoryOpened: 'UI/InventoryToggle (<Gamepad>/select): Inventário aberto · Gameplay pausada',
     saveWritten: (id, name) => `Save gravado em Slot 0${id} (${name})`,
     savesCleared: 'Todos os Save Slots foram limpos',
     gameViewChanged: (l, a) => `Game View: ${l} (${a})`,
@@ -482,6 +490,8 @@ const PT_PT: Translations = {
     title: 'PAUSA',
     subtitle: 'JOGO SUSPENSO · [START / ESC]',
     resume: 'RETOMAR',
+    equipment: 'EQUIPMENT',
+    backToPause: '‹ PAUSE [B / ESC]',
     restart: 'REINICIAR',
     settings: 'DEFINIÇÕES',
     mainMenu: 'MENU PRINCIPAL',
@@ -909,6 +919,7 @@ const EN_US: Translations = {
     prevTab: 'PrevTab',
     nextTab: 'NextTab',
     map: 'Map [M]',
+    inventory: 'Inventory [F8]',
     pause: 'Pause [F9]',
     padActive: '● XBOX PAD ACTIVE',
     keyboardPad: '○ KEYBOARD [ARROWS] / XBOX PAD',
@@ -917,8 +928,10 @@ const EN_US: Translations = {
     ready: 'Unity 6.5 Workbench ready · 1920×1080 (16:9) · Input System: New',
     shortcuts: '[G] Grid · [V] Veins · [H] Hierarchy · [I] Inspector',
     sceneActive: (l, p) => `Active Scene / Module: ${l} · ${p}`,
-    mapClosed: (l) => `Map closed · Returned to ${l}`,
-    mapOpened: 'UI/Map (<Gamepad>/select): Interactive Map opened',
+    mapClosed: (l) => `World Map closed · Gameplay resumed (${l})`,
+    mapOpened: 'UI/MapToggle (<Gamepad>/dpad/up): World Map opened · Gameplay paused',
+    inventoryClosed: (l) => `Inventory closed · Gameplay resumed (${l})`,
+    inventoryOpened: 'UI/InventoryToggle (<Gamepad>/select): Inventory opened · Gameplay paused',
     saveWritten: (id, name) => `Save written to Slot 0${id} (${name})`,
     savesCleared: 'All Save Slots cleared',
     gameViewChanged: (l, a) => `Game View: ${l} (${a})`,
@@ -931,6 +944,8 @@ const EN_US: Translations = {
     title: 'PAUSED',
     subtitle: 'GAME PAUSED · [START / ESC]',
     resume: 'RESUME',
+    equipment: 'EQUIPMENT',
+    backToPause: '‹ PAUSE [B / ESC]',
     restart: 'RESTART',
     settings: 'SETTINGS',
     mainMenu: 'MAIN MENU',
@@ -1283,7 +1298,7 @@ const ES_ES: Translations = {
     view: 'Vista',
     checklist: 'Checklist',
     validate: 'Validar',
-    mapTitle: 'Mapa Interactivo [View / M]',
+    mapTitle: 'World Map [D-Pad ↑ / M]',
     equipTitle: 'Equipo [9]',
     pauseTitle: 'Pausa Rápida [Start / F9]',
     hierarchyTitle: 'Alternar Jerarquía [H]',
@@ -1358,6 +1373,7 @@ const ES_ES: Translations = {
     prevTab: 'PrevTab',
     nextTab: 'NextTab',
     map: 'Mapa [M]',
+    inventory: 'Inventario [F8]',
     pause: 'Pausa [F9]',
     padActive: '● MANDO XBOX ACTIVO',
     keyboardPad: '○ TECLADO [FLECHAS] / XBOX PAD',
@@ -1366,8 +1382,10 @@ const ES_ES: Translations = {
     ready: 'Unity 6.5 Workbench listo · 1920×1080 (16:9) · Input System: New',
     shortcuts: '[G] Cuadrícula · [V] Veins · [H] Jerarquía · [I] Inspector',
     sceneActive: (l, p) => `Escena / Módulo activo: ${l} · ${p}`,
-    mapClosed: (l) => `Mapa cerrado · Regreso a ${l}`,
-    mapOpened: 'UI/Map (<Gamepad>/select): Mapa Interactivo abierto',
+    mapClosed: (l) => `World Map cerrado · Gameplay reanudada (${l})`,
+    mapOpened: 'UI/MapToggle (<Gamepad>/dpad/up): World Map abierto · Gameplay pausada',
+    inventoryClosed: (l) => `Inventario cerrado · Gameplay reanudada (${l})`,
+    inventoryOpened: 'UI/InventoryToggle (<Gamepad>/select): Inventario abierto · Gameplay pausada',
     saveWritten: (id, name) => `Guardado escrito en Ranura 0${id} (${name})`,
     savesCleared: 'Todas las ranuras han sido borradas',
     gameViewChanged: (l, a) => `Game View: ${l} (${a})`,
@@ -1380,6 +1398,8 @@ const ES_ES: Translations = {
     title: 'PAUSA',
     subtitle: 'JUEGO EN PAUSA · [START / ESC]',
     resume: 'REANUDAR',
+    equipment: 'EQUIPMENT',
+    backToPause: '‹ PAUSA [B / ESC]',
     restart: 'REINICIAR',
     settings: 'AJUSTES',
     mainMenu: 'MENÚ PRINCIPAL',

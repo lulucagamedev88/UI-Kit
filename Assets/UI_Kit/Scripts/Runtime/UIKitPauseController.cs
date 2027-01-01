@@ -11,24 +11,28 @@ namespace MolimoByLulucaGameDev
     /// Abre com Start no Gamepad ou Esc no teclado durante a gameplay, gere Time.timeScale = 0f,
     /// bloqueia input da gameplay subjacente e disponibiliza exatamente 4 opções:
     /// 1. RETOMAR   — Fecha o Pause e retoma a gameplay.
-    /// 2. REINICIAR — Confirmação; reinicia a sessão atual preservando todos os saves.
-    /// 3. DEFINIÇÕES — Abre o painel partilhado de Definições mantendo o contexto de pausa.
-    /// 4. MENU PRINCIPAL — Confirmação (com aviso de progresso não guardado) e regressa ao Main Menu.
+    /// 2. EQUIPMENT — Abre a janela de equipamentos do personagem mantendo o contexto de pausa.
+    /// 3. REINICIAR — Confirmação; reinicia a sessão atual preservando todos os saves.
+    /// 4. DEFINIÇÕES — Abre o painel partilhado de Definições mantendo o contexto de pausa.
+    /// 5. MENU PRINCIPAL — Confirmação (com aviso de progresso não guardado) e regressa ao Main Menu.
     /// </summary>
     public class UIKitPauseController : MonoBehaviour
     {
-        private enum PauseView { Closed, Menu, Settings, RestartConfirm, QuitConfirm }
+        private enum PauseView { Closed, Menu, Equipment, Settings, RestartConfirm, QuitConfirm }
 
         [Header("Painel & Sub-Janelas")]
         public UIKitWindowTransition overlayTransition;
         public UIKitWindowTransition pauseMenuCard;
+        public UIKitWindowTransition equipmentWindow;
+        public UIKitEquipmentController equipmentController;
         public UIKitWindowTransition settingsWindow;
         public UIKitSettingsPanelController settingsController;
         public UIKitWindowTransition restartConfirmModal;
         public UIKitWindowTransition quitConfirmModal;
 
-        [Header("Botões do Pause Menu (4 Opções Obrigatórias)")]
+        [Header("Botões do Pause Menu")]
         public Button resumeButton;
+        public Button equipmentButton;
         public Button restartButton;
         public Button settingsButton;
         public Button mainMenuButton;
@@ -63,15 +67,21 @@ namespace MolimoByLulucaGameDev
         {
             if (_view != PauseView.Closed)
             {
-                Time.timeScale = 1f;
+                bool keepPausedForOverlay = UIKitSession.Instance != null && (UIKitSession.Instance.IsWorldMapOpen || UIKitSession.Instance.IsInventoryOpen);
                 if (UIKitSession.Instance != null)
-                    UIKitSession.Instance.IsGameplayPaused = false;
+                {
+                    UIKitSession.Instance.IsPauseMenuOpen = false;
+                    UIKitSession.Instance.SyncGameplayPauseState();
+                }
+                if (!keepPausedForOverlay)
+                    Time.timeScale = 1f;
             }
         }
 
         private void WireEvents()
         {
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
+            if (equipmentButton != null) equipmentButton.onClick.AddListener(OpenEquipment);
             if (restartButton != null) restartButton.onClick.AddListener(OpenRestartConfirm);
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OpenQuitConfirm);
@@ -81,6 +91,9 @@ namespace MolimoByLulucaGameDev
 
             if (quitCancelButton != null) quitCancelButton.onClick.AddListener(ReturnToPauseMenuFromModal);
             if (quitConfirmButton != null) quitConfirmButton.onClick.AddListener(ConfirmQuitToMainMenu);
+
+            if (equipmentController != null)
+                equipmentController.OnBackRequested += CloseEquipmentToPauseMenu;
 
             if (settingsController != null)
                 settingsController.OnBackRequested += CloseSettingsToPauseMenu;
@@ -97,7 +110,9 @@ namespace MolimoByLulucaGameDev
 
             if (_view == PauseView.Closed)
             {
+                bool overlayOpen = UIKitSession.Instance != null && (UIKitSession.Instance.IsWorldMapOpen || UIKitSession.Instance.IsInventoryOpen);
                 bool externalModalOpen = UIKitSession.Instance != null && UIKitSession.Instance.IsExternalModalOpen;
+                if (overlayOpen) return;
                 if (startPressed || (escPressed && !externalModalOpen))
                     OpenPause();
                 return;
@@ -115,13 +130,24 @@ namespace MolimoByLulucaGameDev
 
             if (escPressed || cancelPadPressed)
             {
-                UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
-                if (_view == PauseView.Settings)
-                    CloseSettingsToPauseMenu();
-                else if (_view == PauseView.RestartConfirm || _view == PauseView.QuitConfirm)
-                    ReturnToPauseMenuFromModal();
+                if (_view == PauseView.Equipment)
+                {
+                    // Se o modal da Carta estiver aberto, deixa o EquipmentController fechá-lo primeiro
+                    if (equipmentController != null && equipmentController.IsLetterModalOpen)
+                        return;
+                    UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
+                    CloseEquipmentToPauseMenu();
+                }
                 else
-                    Resume();
+                {
+                    UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
+                    if (_view == PauseView.Settings)
+                        CloseSettingsToPauseMenu();
+                    else if (_view == PauseView.RestartConfirm || _view == PauseView.QuitConfirm)
+                        ReturnToPauseMenuFromModal();
+                    else
+                        Resume();
+                }
             }
         }
 
@@ -134,7 +160,10 @@ namespace MolimoByLulucaGameDev
             Time.timeScale = 0f;
 
             if (UIKitSession.Instance != null)
-                UIKitSession.Instance.IsGameplayPaused = true;
+            {
+                UIKitSession.Instance.IsPauseMenuOpen = true;
+                UIKitSession.Instance.SyncGameplayPauseState();
+            }
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.WindowOpen);
             SetView(PauseView.Menu, instant: false);
@@ -146,16 +175,39 @@ namespace MolimoByLulucaGameDev
             if (_view == PauseView.Closed) return;
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.WindowClose);
-            Time.timeScale = _previousTimeScale > 0.01f ? _previousTimeScale : 1f;
+            bool keepPausedForOverlay = UIKitSession.Instance != null && (UIKitSession.Instance.IsWorldMapOpen || UIKitSession.Instance.IsInventoryOpen);
+            if (!keepPausedForOverlay)
+                Time.timeScale = _previousTimeScale > 0.01f ? _previousTimeScale : 1f;
 
             if (UIKitSession.Instance != null)
-                UIKitSession.Instance.IsGameplayPaused = false;
+            {
+                UIKitSession.Instance.IsPauseMenuOpen = false;
+                UIKitSession.Instance.SyncGameplayPauseState();
+            }
 
             SetView(PauseView.Closed, instant: false);
 
             if (EventSystem.current != null && _prePauseSelected != null && _prePauseSelected.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(_prePauseSelected);
             _prePauseSelected = null;
+        }
+
+        private void OpenEquipment()
+        {
+            UIKitAudioManager.PlaySafe(UIKitSoundId.Enter);
+            SetView(PauseView.Equipment, instant: false);
+            if (equipmentController != null)
+            {
+                equipmentController.allowInputWhilePaused = true;
+                equipmentController.RefreshAll();
+                UIKitWindowManager.FocusSelectable(equipmentController.GetDefaultFocusTarget());
+            }
+        }
+
+        private void CloseEquipmentToPauseMenu()
+        {
+            SetView(PauseView.Menu, instant: false);
+            UIKitWindowManager.FocusSelectable(equipmentButton);
         }
 
         private void OpenSettings()
@@ -217,7 +269,10 @@ namespace MolimoByLulucaGameDev
 
             if (UIKitSession.Instance != null)
             {
-                UIKitSession.Instance.IsGameplayPaused = false;
+                UIKitSession.Instance.IsPauseMenuOpen = false;
+                UIKitSession.Instance.IsWorldMapOpen = false;
+                UIKitSession.Instance.IsInventoryOpen = false;
+                UIKitSession.Instance.SyncGameplayPauseState();
                 UIKitSession.Instance.RestartCurrentGameplaySession();
             }
         }
@@ -230,7 +285,10 @@ namespace MolimoByLulucaGameDev
 
             if (UIKitSession.Instance != null)
             {
-                UIKitSession.Instance.IsGameplayPaused = false;
+                UIKitSession.Instance.IsPauseMenuOpen = false;
+                UIKitSession.Instance.IsWorldMapOpen = false;
+                UIKitSession.Instance.IsInventoryOpen = false;
+                UIKitSession.Instance.SyncGameplayPauseState();
                 UIKitSession.Instance.IsExternalModalOpen = false;
                 UIKitSession.Instance.LoadSceneIfAvailable(UIKitSession.Instance.mainMenuSceneName);
             }
@@ -243,6 +301,7 @@ namespace MolimoByLulucaGameDev
 
             ToggleWindow(overlayTransition, isOpen, instant);
             ToggleWindow(pauseMenuCard, next == PauseView.Menu, instant);
+            ToggleWindow(equipmentWindow, next == PauseView.Equipment, instant);
             ToggleWindow(settingsWindow, next == PauseView.Settings, instant);
             ToggleWindow(restartConfirmModal, next == PauseView.RestartConfirm, instant);
             ToggleWindow(quitConfirmModal, next == PauseView.QuitConfirm, instant);
@@ -261,6 +320,10 @@ namespace MolimoByLulucaGameDev
             {
                 case PauseView.Menu:
                     UIKitWindowManager.EnsureSelectionIfGamepad(resumeButton);
+                    break;
+                case PauseView.Equipment:
+                    if (equipmentController != null)
+                        UIKitWindowManager.EnsureSelectionIfGamepad(equipmentController.GetDefaultFocusTarget());
                     break;
                 case PauseView.Settings:
                     if (settingsController != null)

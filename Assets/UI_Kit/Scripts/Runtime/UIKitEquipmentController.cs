@@ -59,6 +59,13 @@ namespace MolimoByLulucaGameDev
         public Button letterZoomButton;
         public Button letterCloseButton;
 
+        [Header("Integração com Pause Menu (Opcional)")]
+        public Button backButton;
+        public bool allowInputWhilePaused;
+        public event System.Action OnBackRequested;
+
+        public bool IsLetterModalOpen => letterModal != null && letterModal.IsOpen;
+
         private string _selectedSlot = "Arma Principal";
         private bool _hasSelected;
         private int _selectedBagIndex;
@@ -96,9 +103,18 @@ namespace MolimoByLulucaGameDev
 
             if (letterZoomButton != null) letterZoomButton.onClick.AddListener(ToggleLetterZoom);
             if (letterCloseButton != null) letterCloseButton.onClick.AddListener(() => CloseLetter(false));
+            if (backButton != null) backButton.onClick.AddListener(() => OnBackRequested?.Invoke());
             if (letterModal != null) letterModal.Close(true);
 
             RefreshAll();
+        }
+
+        public Selectable GetDefaultFocusTarget()
+        {
+            if (weaponSlotButton != null && weaponSlotButton.gameObject.activeInHierarchy) return weaponSlotButton;
+            if (shieldSlotButton != null && shieldSlotButton.gameObject.activeInHierarchy) return shieldSlotButton;
+            if (bagSlotButton != null && bagSlotButton.gameObject.activeInHierarchy) return bagSlotButton;
+            return backButton;
         }
 
         private void OnDestroy()
@@ -112,7 +128,7 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
-            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+            if (!allowInputWhilePaused && UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
 
             bool modalOpen = letterModal != null && letterModal.IsOpen;
             if (modalOpen)
@@ -275,7 +291,7 @@ namespace MolimoByLulucaGameDev
             }
         }
 
-        private void RefreshAll()
+        public void RefreshAll()
         {
             var session = UIKitSession.Instance;
             if (session == null) return;

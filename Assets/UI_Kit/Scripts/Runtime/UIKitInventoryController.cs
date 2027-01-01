@@ -100,7 +100,7 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
-            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsPauseMenuOpen) return;
 
             if (Gamepad.current != null)
             {

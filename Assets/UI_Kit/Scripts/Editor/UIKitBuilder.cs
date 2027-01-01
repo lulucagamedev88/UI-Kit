@@ -73,6 +73,8 @@ namespace MolimoByLulucaGameDev
                 BuildModule("UIKit_Shop",         corePrefab, pausePrefab, BuildShop)
             };
 
+            WireWorldMapToggleOnCorePrefab(corePrefab);
+
             // Regista todas as 8 cenas no Build Settings preservando outras cenas válidas
             var merged = new List<EditorBuildSettingsScene>();
             var existing = EditorBuildSettings.scenes;
@@ -289,10 +291,45 @@ namespace MolimoByLulucaGameDev
             var session = go.AddComponent<UIKitSession>();
             session.catalog = catalog;
 
+            var mapToggle = go.AddComponent<UIKitWorldMapToggle>();
+            mapToggle.inputActions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(DataDir + "/Molimo_UIKit.inputactions");
+
+            var invToggle = go.AddComponent<UIKitInventoryToggle>();
+            invToggle.inputActions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(DataDir + "/Molimo_UIKit.inputactions");
+
             string prefabPath = $"{PrefabsDir}/UIKit_CoreSystems.prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
             Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        private static void WireWorldMapToggleOnCorePrefab(GameObject corePrefab)
+        {
+            if (corePrefab == null) return;
+            string corePath = AssetDatabase.GetAssetPath(corePrefab);
+            if (string.IsNullOrEmpty(corePath)) return;
+
+            var contents = PrefabUtility.LoadPrefabContents(corePath);
+            var actionsAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(DataDir + "/Molimo_UIKit.inputactions");
+
+            var mapToggle = contents.GetComponent<UIKitWorldMapToggle>();
+            if (mapToggle == null)
+                mapToggle = contents.AddComponent<UIKitWorldMapToggle>();
+
+            mapToggle.inputActions = actionsAsset;
+            mapToggle.worldMapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/UIKit_WorldMap.prefab");
+            mapToggle.actionPath = "UI/MapToggle";
+
+            var invToggle = contents.GetComponent<UIKitInventoryToggle>();
+            if (invToggle == null)
+                invToggle = contents.AddComponent<UIKitInventoryToggle>();
+
+            invToggle.inputActions = actionsAsset;
+            invToggle.inventoryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/UIKit_Inventory.prefab");
+            invToggle.actionPath = "UI/InventoryToggle";
+
+            PrefabUtility.SaveAsPrefabAsset(contents, corePath);
+            PrefabUtility.UnloadPrefabContents(contents);
         }
 
         private static GameObject BuildPauseMenuPrefab()
@@ -2106,7 +2143,7 @@ namespace MolimoByLulucaGameDev
             var pauseCardWin = CreateWindowGroup("PauseMenuCard", root, startOpen: false, playAudio: false);
             ctrl.pauseMenuCard = pauseCardWin;
             var card = CreateImage("CardBg", pauseCardWin.transform, new Color(0.051f, 0.043f, 0.035f, 0.92f), raycast: true);
-            SetAnchors(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 440f));
+            SetAnchors(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 506f));
 
             var title = CreateText("Title", card.transform, "PAUSA", 26, UIKitPalette.Ivory, TextAlignmentOptions.Center, FontStyles.Bold);
             title.characterSpacing = 6f;
@@ -2124,10 +2161,27 @@ namespace MolimoByLulucaGameDev
             vlg.childControlHeight = false;
             vlg.childForceExpandWidth = true;
 
-            ctrl.resumeButton   = CreateOutlineFreePauseButton("Btn_Retomar",       list, "RETOMAR",        false);
-            ctrl.restartButton  = CreateOutlineFreePauseButton("Btn_Reiniciar",     list, "REINICIAR",      false);
-            ctrl.settingsButton = CreateOutlineFreePauseButton("Btn_Definicoes",    list, "DEFINIÇÕES",     false);
-            ctrl.mainMenuButton = CreateOutlineFreePauseButton("Btn_MenuPrincipal", list, "MENU PRINCIPAL", true);
+            ctrl.resumeButton    = CreateOutlineFreePauseButton("Btn_Retomar",       list, "RETOMAR",        false);
+            ctrl.equipmentButton = CreateOutlineFreePauseButton("Btn_Equipment",     list, "EQUIPMENT",      false);
+            ctrl.restartButton   = CreateOutlineFreePauseButton("Btn_Reiniciar",     list, "REINICIAR",      false);
+            ctrl.settingsButton  = CreateOutlineFreePauseButton("Btn_Definicoes",    list, "DEFINIÇÕES",     false);
+            ctrl.mainMenuButton  = CreateOutlineFreePauseButton("Btn_MenuPrincipal", list, "MENU PRINCIPAL", true);
+
+            // Painel Equipamento partilhado dentro do contexto de Pause
+            var eqWin = CreateWindowGroup("PauseEquipmentWindow", root, startOpen: false, playAudio: false);
+            ctrl.equipmentWindow = eqWin;
+            var eqRoot = CreateRect("EquipmentContent", eqWin.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            BuildEquipment(eqRoot);
+            ctrl.equipmentController = eqRoot.GetComponent<UIKitEquipmentController>();
+            if (ctrl.equipmentController != null)
+            {
+                ctrl.equipmentController.allowInputWhilePaused = true;
+                var backBtn = CreateOutlineFreePauseButton("Btn_VoltarPause", eqRoot, "‹ PAUSE [B / ESC]", false);
+                var backLe = backBtn.GetComponent<LayoutElement>();
+                if (backLe != null) Object.DestroyImmediate(backLe);
+                SetAnchors((RectTransform)backBtn.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(170f, -64f), new Vector2(248f, 40f), new Vector2(0f, 1f));
+                ctrl.equipmentController.backButton = backBtn;
+            }
 
             // Painel Definições partilhado dentro do contexto de Pause
             var setWin = CreateWindowGroup("PauseSettingsWindow", root, startOpen: false, playAudio: false);
