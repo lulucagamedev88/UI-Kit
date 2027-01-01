@@ -37,7 +37,7 @@ export const MolimoButton: React.FC<{
   children,
   onClick,
   variant = 'secondary',
-  shape = 'rect',
+  shape = 'chamfer',
   compact = false,
   diamond = false,
   disabled = false,

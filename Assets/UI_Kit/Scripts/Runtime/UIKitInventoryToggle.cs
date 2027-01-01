@@ -134,7 +134,6 @@ namespace MolimoByLulucaGameDev
             if (IsPauseMenuActive(session)) return;
 
             string activeScene = SceneManager.GetActiveScene().name;
-            if (IsNonGameplayScene(activeScene, session)) return;
 
             // Se a cena UIKit_Inventory estiver aberta de forma isolada, View/Select fecha e regressa ao HUD
             if (!_isOpenAsOverlay && session != null && activeScene == session.inventorySceneName)
@@ -148,7 +147,7 @@ namespace MolimoByLulucaGameDev
             {
                 CloseInventory();
             }
-            else
+            else if (IsHudScene(activeScene, session))
             {
                 OpenInventory();
             }
@@ -160,6 +159,7 @@ namespace MolimoByLulucaGameDev
 
             var session = UIKitSession.Instance;
             if (IsPauseMenuActive(session)) return;
+            if (!IsHudScene(SceneManager.GetActiveScene().name, session)) return;
             if (session != null && session.IsExternalModalOpen) return;
 
             EnsureOverlayInstance();
@@ -291,13 +291,11 @@ namespace MolimoByLulucaGameDev
             return pauseCtrl != null && pauseCtrl.IsPaused;
         }
 
-        private static bool IsNonGameplayScene(string sceneName, UIKitSession session)
+        private static bool IsHudScene(string sceneName, UIKitSession session)
         {
             if (string.IsNullOrEmpty(sceneName)) return false;
-            string mainMenu = session != null ? session.mainMenuSceneName : "UIKit_MainMenu";
-            string registration = session != null ? session.registrationSceneName : "UIKit_Registration";
-            string cutscene = session != null ? session.cutsceneSceneName : "UIKit_Cutscene";
-            return sceneName == mainMenu || sceneName == registration || sceneName == cutscene;
+            string hud = session != null && !string.IsNullOrEmpty(session.hudSceneName) ? session.hudSceneName : "UIKit_HUD";
+            return sceneName == hud;
         }
     }
 }

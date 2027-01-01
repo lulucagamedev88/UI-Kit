@@ -3,7 +3,6 @@ import { playUiSound } from '../audio/uiAudio';
 import {
   MolimoButton,
   MolimoPanel,
-  SectionHeader,
 } from '../components/MolimoPrimitives';
 import { useI18n } from '../i18n/translations';
 
@@ -40,14 +39,7 @@ export const HudView: React.FC<{
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(fill ? { flex: 1, minHeight: 0 } : {}) }}>
-      <SectionHeader
-        title={t.hud.headerTitle}
-        subtitle={t.hud.headerSubtitle(aspectLabel)}
-      />
-
       <MolimoPanel
-        tabTitle={`HUD IN-GAME · ${aspectLabel.toUpperCase()}`}
-        tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: critical ? 'var(--ruby-highlight)' : 'var(--champagne)' }}>{critical ? t.hud.critical : t.hud.stable}</span>}
         tier="ancestral"
         flush
         fill={fill}
@@ -324,18 +316,7 @@ export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean; fil
 
   return (
     <div data-gp-scope="map" style={{ display: 'flex', flexDirection: 'column', gap: 8, ...(fill ? { flex: 1, minHeight: 0 } : {}) }}>
-      <SectionHeader
-        title={t.worldMap.headerTitle}
-        subtitle={t.worldMap.headerSubtitle}
-        trailing={
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--champagne)' }}>
-            {t.worldMap.zoom} {Math.round(zoom * 100)}%
-          </span>
-        }
-      />
       <MolimoPanel
-        tabTitle={t.worldMap.tabTitle}
-        tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--gold)' }}>{selected.code}</span>}
         tier="ancestral"
         showVeins={showVeins}
         fill={fill}

@@ -2266,10 +2266,12 @@ button.slot-box.selected .slot-qty {
 }
 
 .hld-pause-list {
-  width: 100%;
+  width: 280px;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
 
 .hld-pause-btn {
@@ -2307,3 +2309,104 @@ button.slot-box.selected .slot-qty {
   filter: drop-shadow(0 0 7px rgba(140, 45, 45, 0.55));
 }
 
+/* ============================================================
+   Minimal Game Presentation Shell (No Editor Chrome)
+   ============================================================ */
+.presentation-bar {
+  position: relative;
+  z-index: 30;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #070504;
+  border-bottom: 1px solid rgba(122, 94, 59, 0.24);
+}
+
+.hierarchy-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(122, 94, 59, 0.28);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--sand-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.hierarchy-toggle-btn:hover,
+.hierarchy-toggle-btn.active {
+  background: rgba(200, 162, 90, 0.1);
+  border-color: rgba(200, 162, 90, 0.45);
+  color: var(--champagne);
+}
+
+.presentation-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  background: #050403;
+}
+
+.gameview-host.presentation-host {
+  padding: 8px;
+  background: #050403;
+}
+
+.gameview-frame.presentation-frame {
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+}
+
+.hierarchy-backdrop {
+  position: fixed;
+  top: 40px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  background: rgba(4, 3, 2, 0.48);
+}
+
+.hierarchy-drawer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 240px;
+  max-width: 82vw;
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 7, 5, 0.97);
+  border-right: 1px solid rgba(122, 94, 59, 0.4);
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.65);
+}
+
+.hierarchy-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--sand-muted);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.hierarchy-close-btn:hover {
+  background: rgba(200, 162, 90, 0.14);
+  color: var(--ivory);
+}

@@ -19,7 +19,6 @@ import {
   MolimoButton,
   MolimoDivider,
   MolimoPanel,
-  SectionHeader,
 } from '../components/MolimoPrimitives';
 import { useI18n } from '../i18n/translations';
 import { downloadUnityPackage } from '../utils/downloadPackage';
@@ -64,8 +63,7 @@ export const InventoryView: React.FC<{ showGrid: boolean; showVeins: boolean }> 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionHeader title={t.inventory.headerTitle} subtitle={t.inventory.headerSubtitle} trailing={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gold)' }}>{t.inventory.slotsCount(INVENTORY_ITEMS.length)}</span>} />
-      <MolimoPanel tabTitle={t.inventory.tabTitle} tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ivory)' }}>1.450 AURUM</span>} tier="ancestral" showVeins={showVeins}>
+      <MolimoPanel tier="ancestral" showVeins={showVeins}>
         <div className="split-2" style={{ position: 'relative' }}>
           {showGrid && <div className="pixel-grid-layer" />}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -260,16 +258,7 @@ export const EquipmentView: React.FC<{
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionHeader
-        title={t.equipment.headerTitle}
-        subtitle={t.equipment.headerSubtitle}
-        trailing={
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: isCritical ? 'var(--ruby-highlight)' : 'var(--champagne)' }}>
-            KIM · {playerHp}/100 PV {isCritical ? t.equipment.criticalSuffix : ''}
-          </span>
-        }
-      />
-      <MolimoPanel tabTitle={t.equipment.tabTitle} tier="ancestral" showVeins={showVeins}>
+      <MolimoPanel tier="ancestral" showVeins={showVeins}>
         <div className="split-2-wide" style={{ position: 'relative' }}>
           {showGrid && <div className="pixel-grid-layer" />}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -579,8 +568,7 @@ export const ShopView: React.FC<{
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionHeader title={t.shop.headerTitle} subtitle={t.shop.headerSubtitle} />
-      <MolimoPanel tabTitle={t.shop.tabTitle} tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ivory)' }}>{balance} AURUM</span>} tier="ancestral" showVeins={showVeins}>
+      <MolimoPanel tier="ancestral" showVeins={showVeins}>
         <div className="split-2" style={{ position: 'relative' }}>
           {showGrid && <div className="pixel-grid-layer" />}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -659,11 +647,6 @@ export const PaletteView: React.FC<{ showVeins: boolean }> = ({ showVeins }) => 
   const [copied, setCopied] = useState<string | null>(null);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <SectionHeader
-        title={t.palette.headerTitle}
-        subtitle={t.palette.headerSubtitle}
-        trailing={copied && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--champagne)' }}>{t.palette.copied(copied)}</span>}
-      />
       {PALETTE_GROUPS.map((group) => (
         <div key={group} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: '1.5px', color: 'var(--champagne)' }}>{(t.palette.groups[group] ?? group).toUpperCase()}</span>
@@ -720,23 +703,7 @@ export const UnityHubView: React.FC<{ showVeins: boolean }> = ({ showVeins }) =>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionHeader
-        title={t.unityHub.headerTitle}
-        subtitle={t.unityHub.headerSubtitle}
-        trailing={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {downloadMsg && (
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--champagne)' }}>
-                {downloadMsg}
-              </span>
-            )}
-            <MolimoButton compact variant="primary" shape="chamfer" onClick={handleDownload}>
-              {downloading ? 'A transferir...' : 'Baixar .unitypackage (3.16 MB)'}
-            </MolimoButton>
-          </div>
-        }
-      />
-      <MolimoPanel tabTitle="UNITY 6.5 · PACKAGE HUB" tier="ancestral" showVeins={showVeins}>
+      <MolimoPanel tier="ancestral" showVeins={showVeins}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
             <MetricCard label={t.unityHub.sprites} value="45 Sprites · 8 TTF" color="var(--champagne)" />

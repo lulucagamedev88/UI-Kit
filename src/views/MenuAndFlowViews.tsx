@@ -14,7 +14,6 @@ import {
   MolimoButton,
   MolimoDivider,
   MolimoPanel,
-  SectionHeader,
 } from '../components/MolimoPrimitives';
 import { useI18n } from '../i18n/translations';
 
@@ -795,17 +794,7 @@ export const MainMenuView: React.FC<{
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(fill ? { flex: 1, minHeight: 0 } : {}) }}>
-      <SectionHeader
-        title={t.mainMenu.headerTitle}
-        subtitle={t.mainMenu.headerSubtitle(aspectLabel)}
-        trailing={
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gold)' }}>
-            {settings.display.resolution} · {currentModeLabel}
-          </span>
-        }
-      />
-
-      <MolimoPanel tabTitle={`MAIN MENU · ${aspectLabel.toUpperCase()} VIEWPORT`} tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--sand)' }}>{sub}</span>} tier="ancestral" flush fill={fill}>
+      <MolimoPanel tier="ancestral" flush fill={fill}>
         <div className="backdrop-ruins" style={{ flex: fill ? 1 : undefined, minHeight: 340, padding: sub === 'SETTINGS' ? 0 : '24px 28px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           {showGrid && <div className="pixel-grid-layer" />}
 
@@ -1055,11 +1044,7 @@ export const RegistrationView: React.FC<{
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(fill ? { flex: 1, minHeight: 0 } : {}) }}>
-      <SectionHeader
-        title={t.registration.headerTitle}
-        subtitle={t.registration.headerSubtitle}
-      />
-      <MolimoPanel tabTitle={`${t.registration.title} · ${t.sidebar.slotPrefix} 0${activeSlotId}`} tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--champagne)' }}>{name.length} / 16</span>} tier="ancestral" flush fill={fill}>
+      <MolimoPanel tier="ancestral" flush fill={fill}>
         <div className="backdrop-ruins" style={{ flex: fill ? 1 : undefined, minHeight: 390, padding: '32px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
           {showGrid && <div className="pixel-grid-layer" />}
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
@@ -1177,13 +1162,7 @@ export const CutsceneView: React.FC<{
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(fill ? { flex: 1, minHeight: 0 } : {}) }}>
-      <SectionHeader
-        title={t.cutscene.headerTitle}
-        subtitle={t.cutscene.headerSubtitle(aspectLabel)}
-      />
       <MolimoPanel
-        tabTitle={`CUTSCENE · ${t.sidebar.slotPrefix} 0${activeSlotId}`}
-        tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--champagne)' }}>{elapsed.toFixed(1)}s / 12s</span>}
         tier="ancestral"
         flush
         fill={fill}

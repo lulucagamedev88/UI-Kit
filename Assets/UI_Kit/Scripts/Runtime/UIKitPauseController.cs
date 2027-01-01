@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace MolimoByLulucaGameDev
@@ -112,7 +113,7 @@ namespace MolimoByLulucaGameDev
             {
                 bool overlayOpen = UIKitSession.Instance != null && (UIKitSession.Instance.IsWorldMapOpen || UIKitSession.Instance.IsInventoryOpen);
                 bool externalModalOpen = UIKitSession.Instance != null && UIKitSession.Instance.IsExternalModalOpen;
-                if (overlayOpen) return;
+                if (overlayOpen || !IsHudScene()) return;
                 if (startPressed || (escPressed && !externalModalOpen))
                     OpenPause();
                 return;
@@ -154,6 +155,7 @@ namespace MolimoByLulucaGameDev
         public void OpenPause()
         {
             if (_view != PauseView.Closed) return;
+            if (!IsHudScene()) return;
 
             _prePauseSelected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             _previousTimeScale = Time.timeScale > 0.01f ? Time.timeScale : 1f;
@@ -336,6 +338,15 @@ namespace MolimoByLulucaGameDev
                     UIKitWindowManager.EnsureSelectionIfGamepad(quitCancelButton);
                     break;
             }
+        }
+
+        private static bool IsHudScene()
+        {
+            string activeScene = SceneManager.GetActiveScene().name;
+            if (string.IsNullOrEmpty(activeScene)) return false;
+            var session = UIKitSession.Instance;
+            string hud = session != null && !string.IsNullOrEmpty(session.hudSceneName) ? session.hudSceneName : "UIKit_HUD";
+            return activeScene == hud;
         }
     }
 }

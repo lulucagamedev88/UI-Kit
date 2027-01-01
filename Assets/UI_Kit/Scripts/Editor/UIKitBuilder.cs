@@ -905,9 +905,9 @@ namespace MolimoByLulucaGameDev
             zhlg.spacing = 10f;
             zhlg.childControlWidth = false;
             zhlg.childControlHeight = false;
-            ctrl.zoomInButton    = CreateOutlineButton("Btn_ZoomIn",    zoomRow, "Zoom +",         120f, 40f);
-            ctrl.zoomOutButton   = CreateOutlineButton("Btn_ZoomOut",   zoomRow, "Zoom −",         120f, 40f);
-            ctrl.centerKimButton = CreateOutlineButton("Btn_CenterKim", zoomRow, "Centrar em Kim", 180f, 40f);
+            ctrl.zoomInButton    = CreateChamferButton("Btn_ZoomIn",    zoomRow, "Zoom +",         120f, 40f);
+            ctrl.zoomOutButton   = CreateChamferButton("Btn_ZoomOut",   zoomRow, "Zoom −",         120f, 40f);
+            ctrl.centerKimButton = CreateChamferButton("Btn_CenterKim", zoomRow, "Centrar em Kim", 180f, 40f);
 
             var insp = CreateRect("MapInspector", card, new Vector2(0.76f, 0f), new Vector2(1f, 1f), new Vector2(14f, 24f), new Vector2(-42f, -104f), new Vector2(0f, 0f));
             var ivLine = CreateImage("Divider", insp, UIKitPalette.HairlineBronze, raycast: false);
@@ -2153,19 +2153,19 @@ namespace MolimoByLulucaGameDev
             sub.characterSpacing = 2.5f;
             SetAnchors(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -74f), new Vector2(0f, 24f), new Vector2(0.5f, 1f));
 
-            var list = CreateRect("PauseButtons", card.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(440f, -150f));
+            var list = CreateRect("PauseButtons", card.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(420f, -150f));
             var vlg = list.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 10f;
+            vlg.spacing = 12f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = false;
             vlg.childForceExpandWidth = true;
 
-            ctrl.resumeButton    = CreateOutlineFreePauseButton("Btn_Retomar",       list, "RETOMAR",        false);
-            ctrl.equipmentButton = CreateOutlineFreePauseButton("Btn_Equipment",     list, "EQUIPMENT",      false);
-            ctrl.restartButton   = CreateOutlineFreePauseButton("Btn_Reiniciar",     list, "REINICIAR",      false);
-            ctrl.settingsButton  = CreateOutlineFreePauseButton("Btn_Definicoes",    list, "DEFINIÇÕES",     false);
-            ctrl.mainMenuButton  = CreateOutlineFreePauseButton("Btn_MenuPrincipal", list, "MENU PRINCIPAL", true);
+            ctrl.resumeButton    = CreateMenuButton("Btn_Retomar",       list, "RETOMAR",        false, UIKitSoundId.Enter);
+            ctrl.equipmentButton = CreateMenuButton("Btn_Equipment",     list, "EQUIPMENT",      false, UIKitSoundId.Enter);
+            ctrl.restartButton   = CreateMenuButton("Btn_Reiniciar",     list, "REINICIAR",      false, UIKitSoundId.Enter);
+            ctrl.settingsButton  = CreateMenuButton("Btn_Definicoes",    list, "DEFINIÇÕES",     false, UIKitSoundId.Enter);
+            ctrl.mainMenuButton  = CreateMenuButton("Btn_MenuPrincipal", list, "MENU PRINCIPAL", true,  UIKitSoundId.Exit);
 
             // Painel Equipamento partilhado dentro do contexto de Pause
             var eqWin = CreateWindowGroup("PauseEquipmentWindow", root, startOpen: false, playAudio: false);
@@ -2176,7 +2176,7 @@ namespace MolimoByLulucaGameDev
             if (ctrl.equipmentController != null)
             {
                 ctrl.equipmentController.allowInputWhilePaused = true;
-                var backBtn = CreateOutlineFreePauseButton("Btn_VoltarPause", eqRoot, "‹ PAUSE [B / ESC]", false);
+                var backBtn = CreateChamferButton("Btn_VoltarPause", eqRoot, "‹ PAUSE [B / ESC]", 248f, 40f);
                 var backLe = backBtn.GetComponent<LayoutElement>();
                 if (backLe != null) Object.DestroyImmediate(backLe);
                 SetAnchors((RectTransform)backBtn.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(170f, -64f), new Vector2(248f, 40f), new Vector2(0f, 1f));
@@ -2196,7 +2196,7 @@ namespace MolimoByLulucaGameDev
             SetAnchors(ctrl.restartBodyText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(32f, 4f), new Vector2(-64f, 80f), new Vector2(0.5f, 0.5f));
             ctrl.restartCancelButton = CreateChamferButton("Btn_CancelarRst", rstCard, "Cancelar", 160f, 44f);
             SetAnchors((RectTransform)ctrl.restartCancelButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-210f, 28f), new Vector2(160f, 44f), new Vector2(1f, 0f));
-            ctrl.restartConfirmButton = CreateChamferButton("Btn_ConfirmarRst", rstCard, "Reiniciar", 164f, 44f, isPrimary: true);
+            ctrl.restartConfirmButton = CreateChamferButton("Btn_ConfirmarRst", rstCard, "Reiniciar", 164f, 44f);
             SetAnchors((RectTransform)ctrl.restartConfirmButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-32f, 28f), new Vector2(164f, 44f), new Vector2(1f, 0f));
 
             // Modal Confirmar Sair para Main Menu
