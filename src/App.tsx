@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Code2,
+  Download,
   FolderTree,
   Gamepad2,
-  Grid,
   Home,
   LayoutDashboard,
   Map as MapIcon,
@@ -15,11 +15,10 @@ import {
   PanelRight,
   Pause,
   Shirt,
-  Sparkles,
   Store,
   UserPlus,
-  Volume2,
 } from 'lucide-react';
+import { downloadUnityPackage } from './utils/downloadPackage';
 import {
   configureUiAudio,
   playUiSound,
@@ -59,8 +58,8 @@ import {
   MolimoDivider,
   MolimoPanel,
 } from './components/MolimoPrimitives';
-import { CUTSCENE_CUES, CutsceneView, MainMenuView, RegistrationView } from './views/MenuAndFlowViews';
-import { HUD_PRESETS, HudView, SoundKitView, WorldMapView } from './views/GameplayViews';
+import { CUTSCENE_CUES, CutsceneView, MainMenuView, RegistrationView, SharedSettingsPanel } from './views/MenuAndFlowViews';
+import { HUD_PRESETS, HudView, WorldMapView } from './views/GameplayViews';
 import { EquipmentView, InventoryView, PaletteView, ShopView, UnityHubView } from './views/RpgAndUnityViews';
 import { LanguageProvider, useI18n } from './i18n/translations';
 
@@ -76,7 +75,6 @@ const HIERARCHY_SCENES: Array<{ view: SectionView; icon: React.ReactNode; key: s
 
 const HIERARCHY_SYSTEMS: Array<{ view: SectionView; icon: React.ReactNode; key: string }> = [
   { view: 'WORLD_MAP', icon: <MapIcon size={13} />, key: '5' },
-  { view: 'SOUND_KIT', icon: <Volume2 size={13} />, key: '7' },
   { view: 'INVENTORY', icon: <Package size={13} />, key: '8' },
   { view: 'EQUIPMENT', icon: <Shirt size={13} />, key: '9' },
   { view: 'SHOP', icon: <Store size={13} />, key: 'L' },
@@ -131,9 +129,11 @@ function AppShell({
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
-  const [showVeins, setShowVeins] = useState(true);
+  const [showVeins, setShowVeins] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
+  const [pauseSub, setPauseSub] = useState<'MENU' | 'SETTINGS' | 'RESTART_CONFIRM' | 'QUIT_CONFIRM'>('MENU');
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [openSettingsSignal, setOpenSettingsSignal] = useState(0);
   const [gpFocusId, setGpFocusId] = useState<string | null>(null);
   const returnFromMapViewRef = useRef<SectionView>('HUD');
@@ -156,7 +156,7 @@ function AppShell({
   const [shopStock, setShopStock] = useState<MolimoItem[]>(SHOP_STOCK);
 
   const [gameViewPresetId, setGameViewPresetId] = useState<GameViewPresetId>('FHD_1920_1080');
-  const [fitToViewport, setFitToViewport] = useState(false);
+  const [fitToViewport, setFitToViewport] = useState(true);
   const [lowResAspect, setLowResAspect] = useState(false);
   const [vSyncGameViewOnly, setVSyncGameViewOnly] = useState(true);
   const gameViewHostRef = useRef<HTMLDivElement | null>(null);
@@ -303,7 +303,11 @@ function AppShell({
   const handleXboxButton = useCallback((btn: XboxButton) => {
     if (btn === 'START') {
       playUiSound(pauseOpen ? 'exit' : 'enter');
-      setPauseOpen((prev) => !prev);
+      setPauseOpen((prev) => {
+        const next = !prev;
+        if (next) setPauseSub('MENU');
+        return next;
+      });
       setGpFocusId(null);
       return;
     }
@@ -311,6 +315,7 @@ function AppShell({
     if (btn === 'VIEW') {
       if (pauseOpen) {
         setPauseOpen(false);
+        setPauseSub('MENU');
       }
       setChecklistOpen(false);
       if (activeView === 'WORLD_MAP') {
@@ -342,7 +347,11 @@ function AppShell({
     if (btn === 'B') {
       if (pauseOpen) {
         playUiSound('exit');
-        setPauseOpen(false);
+        if (pauseSub !== 'MENU') {
+          setPauseSub('MENU');
+        } else {
+          setPauseOpen(false);
+        }
         setGpFocusId(null);
         return;
       }
@@ -371,7 +380,7 @@ function AppShell({
     if (btn === 'X' || btn === 'Y' || btn === 'LB' || btn === 'RB') {
       dispatchGamepadCmd(btn);
     }
-  }, [activeView, checklistOpen, closeMapLayer, dispatchGamepadCmd, gpFocusId, navigate, pauseOpen, resolveScope, t.statusBar.mapOpened]);
+  }, [activeView, checklistOpen, closeMapLayer, dispatchGamepadCmd, gpFocusId, navigate, pauseOpen, pauseSub, resolveScope, t.statusBar.mapOpened]);
 
   const { connectedName, lastInputDevice, setLastInputDevice } = useXboxGamepadPolling({
     deadzone: settings.control.deadzone,
@@ -459,7 +468,6 @@ function AppShell({
       else if (k === '3') navigate('CUTSCENE');
       else if (k === '4') navigate('HUD');
       else if (k === '5') navigate('WORLD_MAP');
-      else if (k === '7') navigate('SOUND_KIT');
       else if (k === '8') navigate('INVENTORY');
       else if (k === '9') navigate('EQUIPMENT');
       else if (k === 'L') navigate('SHOP');
@@ -486,6 +494,7 @@ function AppShell({
       aurumBalance: 250,
     } : s)));
     setActiveSlotId(slotId);
+    setHasUnsavedChanges(false);
     setStatus(t.statusBar.saveWritten(slotId, name));
   };
 
@@ -530,15 +539,24 @@ function AppShell({
           <button type="button" title={t.topbar.hierarchyTitle} className={`icon-toggle ${leftOpen ? 'active' : ''}`} onClick={() => { playUiSound('select'); setLeftOpen((v) => !v); }}>
             <PanelLeft size={14} />
           </button>
-          <button type="button" title={t.topbar.gridTitle} className={`icon-toggle ${showGrid ? 'active' : ''}`} onClick={() => { playUiSound('select'); setShowGrid((v) => !v); }}>
-            <Grid size={14} />
-          </button>
-          <button type="button" title={t.topbar.veinsTitle} className={`icon-toggle ${showVeins ? 'active' : ''}`} onClick={() => { playUiSound('select'); setShowVeins((v) => !v); }}>
-            <Sparkles size={14} />
-          </button>
           <button type="button" title={t.topbar.inspectorTitle} className={`icon-toggle ${rightOpen ? 'active' : ''}`} onClick={() => { playUiSound('select'); setRightOpen((v) => !v); }}>
             <PanelRight size={14} />
           </button>
+          <MolimoButton
+            compact
+            variant="secondary"
+            shape="chamfer"
+            onClick={() => {
+              playUiSound('enter');
+              setStatus('A transferir MOLIMO_UI_Kit_Unity65_URP.unitypackage...');
+              downloadUnityPackage()
+                .then(() => setStatus('MOLIMO_UI_Kit_Unity65_URP.unitypackage transferido.'))
+                .catch(() => setStatus('Falha ao transferir .unitypackage.'));
+            }}
+          >
+            <Download size={12} style={{ marginRight: 5 }} />
+            .unitypackage
+          </MolimoButton>
           <MolimoButton compact variant="primary" shape="chamfer" diamond onClick={() => { playUiSound('enter'); setChecklistOpen(true); }}>
             {t.topbar.validate}
           </MolimoButton>
@@ -613,8 +631,6 @@ function AppShell({
                   SAFE AREA {activeGameViewPreset.aspectLabel}
                 </span>
               )}
-              {showGrid && <span className="breadcrumb-pill">GRID 4PX</span>}
-              {showVeins && <span className="breadcrumb-pill">VEINS ON</span>}
             </div>
           </div>
 
@@ -655,21 +671,9 @@ function AppShell({
 
             <div className="gameview-bar-group">
               {activeGameViewPreset.kind === 'fixed' && (
-                <>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--champagne)' }}>
-                    {activeGameViewPreset.width}×{activeGameViewPreset.height} px
-                  </span>
-                  <button
-                    type="button"
-                    className={`gameview-toggle ${!fitToViewport ? 'active' : ''}`}
-                    onClick={() => {
-                      playUiSound('select');
-                      setFitToViewport((v) => !v);
-                    }}
-                  >
-                    {fitToViewport ? t.gameview.fit : t.gameview.actual}
-                  </button>
-                </>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--champagne)' }}>
+                  {activeGameViewPreset.width}×{activeGameViewPreset.height} px (Fit)
+                </span>
               )}
               <button
                 type="button"
@@ -755,8 +759,7 @@ function AppShell({
                     fill={!showAll}
                   />
                 )}
-                {(showAll || activeView === 'WORLD_MAP') && <WorldMapView showGrid={showGrid} showVeins={showVeins} />}
-                {(showAll || activeView === 'SOUND_KIT') && <SoundKitView showVeins={showVeins} />}
+                {(showAll || activeView === 'WORLD_MAP') && <WorldMapView showGrid={showGrid} showVeins={showVeins} fill={!showAll} />}
                 {(showAll || activeView === 'INVENTORY') && <InventoryView showGrid={showGrid} showVeins={showVeins} />}
                 {(showAll || activeView === 'EQUIPMENT') && (
                   <EquipmentView
@@ -771,6 +774,7 @@ function AppShell({
                           .map((b) => (b.id === 'kit-base-saude' ? { ...b, quantity: b.quantity - 1 } : b))
                           .filter((b) => b.quantity > 0),
                       );
+                      setHasUnsavedChanges(true);
                       setStatus(t.statusBar.healthKitUsed);
                     }}
                   />
@@ -807,10 +811,12 @@ function AppShell({
                           },
                         ];
                       });
+                      setHasUnsavedChanges(true);
                       setStatus(t.statusBar.itemBought(item.name));
                     }}
                     onSellItem={(item, unitPrice) => {
                       setAurumBalance((b) => b + unitPrice);
+                      setHasUnsavedChanges(true);
                       setStatus(t.statusBar.itemSold(item.name, unitPrice));
                     }}
                   />
@@ -975,19 +981,19 @@ function AppShell({
                     </div>
                     <MolimoDivider />
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                      <MolimoButton compact variant="danger" onClick={() => { playUiSound('exit'); setPlayerHp((h) => Math.max(0, h - 15)); }}>
+                      <MolimoButton compact variant="danger" onClick={() => { playUiSound('exit'); setHasUnsavedChanges(true); setPlayerHp((h) => Math.max(0, h - 15)); }}>
                         {t.inspector.damage15}
                       </MolimoButton>
-                      <MolimoButton compact variant="primary" diamond onClick={() => { playUiSound('enter'); setPlayerHp((h) => Math.min(100, h + 20)); }}>
+                      <MolimoButton compact variant="primary" diamond onClick={() => { playUiSound('enter'); setHasUnsavedChanges(true); setPlayerHp((h) => Math.min(100, h + 20)); }}>
                         {t.inspector.heal20}
                       </MolimoButton>
-                      <MolimoButton compact onClick={() => { playUiSound('select'); setHudStamina((s) => Math.max(0, s - 25)); }}>
+                      <MolimoButton compact onClick={() => { playUiSound('select'); setHasUnsavedChanges(true); setHudStamina((s) => Math.max(0, s - 25)); }}>
                         {t.inspector.stamina25}
                       </MolimoButton>
-                      <MolimoButton compact onClick={() => { playUiSound('select'); setHudXp((x) => Math.max(0, x - 25)); }}>
+                      <MolimoButton compact onClick={() => { playUiSound('select'); setHasUnsavedChanges(true); setHudXp((x) => Math.max(0, x - 25)); }}>
                         {t.inspector.xpMinus25}
                       </MolimoButton>
-                      <MolimoButton compact onClick={() => { playUiSound('enter'); setHudXp((x) => Math.min(100, x + 25)); }}>
+                      <MolimoButton compact onClick={() => { playUiSound('enter'); setHasUnsavedChanges(true); setHudXp((x) => Math.min(100, x + 25)); }}>
                         {t.inspector.xpPlus25}
                       </MolimoButton>
                     </div>
@@ -1095,90 +1101,197 @@ function AppShell({
           <span style={{ color: 'var(--gold)', fontSize: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <Gamepad2 size={10} /> INPUT SYSTEM: NEW
           </span>
-          <span style={{ color: 'var(--champagne)', fontSize: 8 }}>3-SOUND POLICY</span>
         </div>
       </footer>
 
-      {/* QUICK PAUSE OVERLAY (OUTLINE-FREE + FOCUS TRAP) */}
+      {/* PAUSE MENU OVERLAY (4 OPÇÕES OBRIGATÓRIAS + DEFINIÇÕES PARTILHADAS + MODAIS) */}
       {pauseOpen && (
         <div
           className="hld-pause-overlay"
           data-gp-scope="pause"
           onClick={() => {
             playUiSound('exit');
-            setPauseOpen(false);
+            if (pauseSub === 'MENU') {
+              setPauseOpen(false);
+            } else {
+              setPauseSub('MENU');
+            }
+            setGpFocusId(null);
           }}
         >
-          <div className="hld-pause-menu" onClick={(e) => e.stopPropagation()}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, letterSpacing: '4px', color: 'var(--ivory)' }}>
-                {t.pause.title}
+          {pauseSub === 'MENU' && (
+            <div className="hld-pause-menu" onClick={(e) => e.stopPropagation()}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, letterSpacing: '4px', color: 'var(--ivory)' }}>
+                  {t.pause.title}
+                </div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 8.5, color: 'var(--sand)', marginTop: 2 }}>
+                  {t.pause.subtitle}
+                </div>
               </div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 8.5, color: 'var(--sand)', marginTop: 2 }}>
-                {t.pause.subtitle}
-              </div>
-            </div>
 
-            <div className="hld-pause-list">
-              <button
-                type="button"
-                data-gp-id="pause-resume"
-                className="hld-pause-btn"
-                onClick={() => {
-                  playUiSound('enter');
-                  setPauseOpen(false);
-                }}
-              >
-                {t.pause.resume}
-              </button>
-              <button
-                type="button"
-                data-gp-id="pause-map"
-                className="hld-pause-btn"
-                onClick={() => {
-                  setPauseOpen(false);
-                  navigate('WORLD_MAP');
-                }}
-              >
-                {t.pause.map}
-              </button>
-              <button
-                type="button"
-                data-gp-id="pause-equip"
-                className="hld-pause-btn"
-                onClick={() => {
-                  setPauseOpen(false);
-                  navigate('EQUIPMENT');
-                }}
-              >
-                {t.pause.equipment}
-              </button>
-              <button
-                type="button"
-                data-gp-id="pause-settings"
-                className="hld-pause-btn"
-                onClick={() => {
-                  setPauseOpen(false);
-                  setActiveView('MAIN_MENU');
-                  setOpenSettingsSignal((n) => n + 1);
-                  playUiSound('enter');
-                }}
-              >
-                {t.pause.settings}
-              </button>
-              <button
-                type="button"
-                data-gp-id="pause-exit"
-                className="hld-pause-btn danger"
-                onClick={() => {
-                  setPauseOpen(false);
-                  navigate('MAIN_MENU');
-                }}
-              >
-                {t.pause.exitToMenu}
-              </button>
+              <div className="hld-pause-list">
+                <button
+                  type="button"
+                  data-gp-id="pause-resume"
+                  className="hld-pause-btn"
+                  onClick={() => {
+                    playUiSound('enter');
+                    setPauseOpen(false);
+                    setGpFocusId(null);
+                  }}
+                >
+                  {t.pause.resume}
+                </button>
+                <button
+                  type="button"
+                  data-gp-id="pause-restart"
+                  className="hld-pause-btn"
+                  onClick={() => {
+                    playUiSound('enter');
+                    setPauseSub('RESTART_CONFIRM');
+                    setGpFocusId(null);
+                  }}
+                >
+                  {t.pause.restart}
+                </button>
+                <button
+                  type="button"
+                  data-gp-id="pause-settings"
+                  className="hld-pause-btn"
+                  onClick={() => {
+                    playUiSound('enter');
+                    setPauseSub('SETTINGS');
+                    setGpFocusId(null);
+                  }}
+                >
+                  {t.pause.settings}
+                </button>
+                <button
+                  type="button"
+                  data-gp-id="pause-mainmenu"
+                  className="hld-pause-btn danger"
+                  onClick={() => {
+                    playUiSound('exit');
+                    setPauseSub('QUIT_CONFIRM');
+                    setGpFocusId(null);
+                  }}
+                >
+                  {t.pause.mainMenu}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {pauseSub === 'SETTINGS' && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'relative',
+                width: 'min(980px, 94vw)',
+                height: 'min(580px, 86vh)',
+                border: '1px solid rgba(200, 162, 90, 0.36)',
+                overflow: 'hidden',
+              }}
+            >
+              <SharedSettingsPanel
+                settings={settings}
+                onUpdateSettings={handleUpdateSettings}
+                onBack={() => {
+                  setPauseSub('MENU');
+                  setGpFocusId('pause-settings');
+                }}
+                active={pauseOpen && pauseSub === 'SETTINGS'}
+              />
+            </div>
+          )}
+
+          {pauseSub === 'RESTART_CONFIRM' && (
+            <div className="modal-card" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+              <MolimoPanel tabTitle={t.pause.restartTitle} tier="ancestral">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <p style={{ fontSize: 11.5, color: 'var(--parchment)', lineHeight: 1.55 }}>
+                    {t.pause.restartBody}
+                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <MolimoButton
+                      gpId="pause-rst-cancel"
+                      compact
+                      onClick={() => {
+                        playUiSound('exit');
+                        setPauseSub('MENU');
+                        setGpFocusId(null);
+                      }}
+                    >
+                      {t.pause.cancel}
+                    </MolimoButton>
+                    <MolimoButton
+                      gpId="pause-rst-confirm"
+                      compact
+                      variant="primary"
+                      diamond
+                      onClick={() => {
+                        playUiSound('enter');
+                        setPlayerHp(78);
+                        setHudStamina(62);
+                        setHudXp(65);
+                        setBagItems(INITIAL_BAG_ITEMS);
+                        setAurumBalance(1450);
+                        setShopStock(SHOP_STOCK);
+                        setHasUnsavedChanges(false);
+                        setPauseSub('MENU');
+                        setPauseOpen(false);
+                        setGpFocusId(null);
+                        setStatus(t.pause.restartedStatus);
+                      }}
+                    >
+                      {t.pause.restartConfirm}
+                    </MolimoButton>
+                  </div>
+                </div>
+              </MolimoPanel>
+            </div>
+          )}
+
+          {pauseSub === 'QUIT_CONFIRM' && (
+            <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+              <MolimoPanel tabTitle={t.pause.quitTitle} tier="ancestral">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <p style={{ fontSize: 11.5, color: 'var(--parchment)', lineHeight: 1.55 }}>
+                    {hasUnsavedChanges ? t.pause.quitUnsavedBody : t.pause.quitBody}
+                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <MolimoButton
+                      gpId="pause-quit-cancel"
+                      compact
+                      onClick={() => {
+                        playUiSound('exit');
+                        setPauseSub('MENU');
+                        setGpFocusId(null);
+                      }}
+                    >
+                      {t.pause.cancel}
+                    </MolimoButton>
+                    <MolimoButton
+                      gpId="pause-quit-confirm"
+                      compact
+                      variant="danger"
+                      onClick={() => {
+                        playUiSound('exit');
+                        setHasUnsavedChanges(false);
+                        setPauseSub('MENU');
+                        setPauseOpen(false);
+                        setGpFocusId(null);
+                        navigate('MAIN_MENU');
+                      }}
+                    >
+                      {t.pause.quitConfirm}
+                    </MolimoButton>
+                  </div>
+                </div>
+              </MolimoPanel>
+            </div>
+          )}
         </div>
       )}
 

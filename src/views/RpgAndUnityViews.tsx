@@ -22,6 +22,7 @@ import {
   SectionHeader,
 } from '../components/MolimoPrimitives';
 import { useI18n } from '../i18n/translations';
+import { downloadUnityPackage } from '../utils/downloadPackage';
 
 /* ── INVENTORY ─────────────────────────────────────────────────────────────── */
 const CATEGORIES: ItemCategory[] = ['Todos', 'Armas', 'Escudos', 'Armaduras', 'Relíquias', 'Consumíveis'];
@@ -76,20 +77,19 @@ export const InventoryView: React.FC<{ showGrid: boolean; showVeins: boolean }> 
               ))}
             </div>
             <MolimoDivider />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+            <div className="inv-grid">
               {Array.from({ length: 20 }).map((_, idx) => {
                 const item = filtered[idx];
-                if (!item) return <div key={idx} className="slot-box" style={{ height: 56 }}><span style={{ fontSize: 8, color: 'rgba(122,94,59,0.35)' }}>◇</span></div>;
+                if (!item) return <div key={idx} className="slot-box inv-square empty"><span style={{ fontSize: 9, color: 'rgba(200,162,90,0.4)' }}>◇</span></div>;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     data-gp-id={`inv-slot-${item.id}`}
-                    className={`slot-box ${item.rarity.toLowerCase()} ${hasSelected && selected.id === item.id ? 'selected' : ''}`}
-                    style={{ height: 56 }}
+                    className={`slot-box inv-square ${item.rarity.toLowerCase()} ${hasSelected && selected.id === item.id ? 'selected' : ''}`}
                     onClick={() => { playUiSound('select'); setHasSelected(true); setSelectedId(item.id); setFeedback(null); }}
                   >
-                    <img src={item.sprite} alt={item.name} className="pixelated" style={{ width: 32, height: 32 }} />
+                    <img src={item.sprite} alt={item.name} className="pixelated" style={{ width: 40, height: 40, objectFit: 'contain' }} />
                     {item.quantity > 1 && <span className="slot-qty">{item.quantity}</span>}
                   </button>
                 );
@@ -99,8 +99,8 @@ export const InventoryView: React.FC<{ showGrid: boolean; showVeins: boolean }> 
 
           <div style={{ borderLeft: '1px solid rgba(122,94,59,0.32)', paddingLeft: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <div style={{ width: 54, height: 54, background: 'var(--void)', border: '1px solid rgba(200,162,90,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <img src={selected.sprite} alt={selected.name} className="pixelated" style={{ width: 36, height: 36 }} />
+              <div className="slot-box inv-square" style={{ width: 58, flexShrink: 0 }}>
+                <img src={selected.sprite} alt={selected.name} className="pixelated" style={{ width: 38, height: 38, objectFit: 'contain' }} />
               </div>
               <div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 600, color: 'var(--ivory)' }}>{selected.name}</div>
@@ -698,16 +698,49 @@ const MANIFEST_CODE = `{\n  "dependencies": {\n    "com.unity.inputsystem": "1.1
 export const UnityHubView: React.FC<{ showVeins: boolean }> = ({ showVeins }) => {
   const { t } = useI18n();
   const [tab, setTab] = useState<'ASMDEF' | 'INPUT' | 'ASSETS' | 'SETUP'>('INPUT');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
+
+  const handleDownload = async () => {
+    if (downloading) return;
+    playUiSound('enter');
+    setDownloading(true);
+    setDownloadMsg(null);
+    try {
+      await downloadUnityPackage();
+      setDownloadMsg('Pacote transferido.');
+    } catch {
+      setDownloadMsg('Erro ao transferir.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionHeader title={t.unityHub.headerTitle} subtitle={t.unityHub.headerSubtitle} />
+      <SectionHeader
+        title={t.unityHub.headerTitle}
+        subtitle={t.unityHub.headerSubtitle}
+        trailing={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {downloadMsg && (
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--champagne)' }}>
+                {downloadMsg}
+              </span>
+            )}
+            <MolimoButton compact variant="primary" shape="chamfer" onClick={handleDownload}>
+              {downloading ? 'A transferir...' : 'Baixar .unitypackage (3.16 MB)'}
+            </MolimoButton>
+          </div>
+        }
+      />
       <MolimoPanel tabTitle="UNITY 6.5 · PACKAGE HUB" tier="ancestral" showVeins={showVeins}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-            <MetricCard label={t.unityHub.sprites} value="92 PNG + 3 WAV" color="var(--champagne)" />
-            <MetricCard label={t.unityHub.code} value="11 .anim · 75 C#" />
-            <MetricCard label={t.unityHub.scenes} value="4 · 16 Prefabs" />
-            <MetricCard label={t.unityHub.target} value="Unity 6.5 FHD" color="var(--gold)" />
+            <MetricCard label={t.unityHub.sprites} value="45 Sprites · 8 TTF" color="var(--champagne)" />
+            <MetricCard label={t.unityHub.code} value="22 C#" />
+            <MetricCard label={t.unityHub.scenes} value="8 · 10 Prefabs" />
+            <MetricCard label={t.unityHub.target} value="Unity 6.5 URP" color="var(--gold)" />
           </div>
           <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             <ArchTab gpId="unity-tab-input" active={tab === 'INPUT'} onClick={() => { playUiSound('select'); setTab('INPUT'); }}>{t.unityHub.tabs.INPUT}</ArchTab>
@@ -748,7 +781,6 @@ export const UnityHubView: React.FC<{ showVeins: boolean }> = ({ showVeins }) =>
                 ['hud_compact_frame / hp_fill / hp_trail', 'HUD compacto HLD outline-free'],
                 ['desolate_solar_ruins_bg.png', 'Fundo atmosférico 960×540 px'],
                 ['veins_kingdom_tile.png', 'Padrão geométrico The Veins'],
-                ['UI_Select / UI_Enter / UI_Exit.wav', '3 WAVs 48kHz 24-bit oficiais'],
                 ['CanvasScaler Reference', 'ScaleWithScreenSize · 1920×1080 (16:9)'],
               ].map(([k, v]) => (
                 <div key={k} style={{ padding: 9, background: 'var(--obsidian)', border: '1px solid rgba(122,94,59,0.4)' }}>

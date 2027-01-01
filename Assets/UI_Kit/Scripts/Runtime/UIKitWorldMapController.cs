@@ -10,7 +10,8 @@ namespace MolimoByLulucaGameDev
     /// <summary>
     /// 05. Mapa do Mundo · Cartografia (Hyper Light Drifter outline-free).
     /// Filtros Todos/Descoberto/Em Progresso/Bloqueado, nós SEC-01..SEC-06 e ???,
-    /// drag/pan, scroll zoom, Right-Stick pan, Focar Região [A], Alternar Estado [X], Rotas [Y].
+    /// rotas sólidas e tracejadas, drag/pan, scroll zoom, Right-Stick pan,
+    /// Focar Região [A], Alternar Estado [X], Rotas [Y].
     /// </summary>
     public class UIKitWorldMapController : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
     {
@@ -25,6 +26,8 @@ namespace MolimoByLulucaGameDev
         public GameObject routesContainer;
         public List<RectTransform> routeLines = new List<RectTransform>();
         public List<UIKitMapRouteData> routePairs = new List<UIKitMapRouteData>();
+        public Sprite solidRouteSprite;
+        public Sprite dashedRouteSprite;
 
         [Header("Nós das Regiões")]
         public List<Button> nodeButtons = new List<Button>();
@@ -59,6 +62,7 @@ namespace MolimoByLulucaGameDev
         public float smoothSpeed = 10f;
 
         private List<UIKitMapRegionData> _regions = new List<UIKitMapRegionData>();
+        private Image _kimPulseImage;
         private string _selectedId = "central";
         private string _activeFilter = "Todos";
         private bool _showRoutes = true;
@@ -87,6 +91,9 @@ namespace MolimoByLulucaGameDev
             if (_regions.Count > 0)
                 _selectedId = _regions[0].id;
 
+            if (kimPulseRing != null)
+                _kimPulseImage = kimPulseRing.GetComponent<Image>();
+
             WireEvents();
             RefreshAll();
         }
@@ -107,7 +114,6 @@ namespace MolimoByLulucaGameDev
                 {
                     filterButtons[i].onClick.AddListener(() =>
                     {
-                        UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch);
                         _activeFilter = filter;
                         RefreshAll();
                     });
@@ -115,7 +121,7 @@ namespace MolimoByLulucaGameDev
             }
 
             if (routesToggleButton != null)
-                routesToggleButton.onClick.AddListener(ToggleRoutes);
+                routesToggleButton.onClick.AddListener(() => ToggleRoutes(false));
             if (zoomInButton != null)
                 zoomInButton.onClick.AddListener(() => { _targetZoom = Mathf.Clamp(_targetZoom + 0.2f, minZoom, maxZoom); RefreshZoomText(); });
             if (zoomOutButton != null)
@@ -130,19 +136,20 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+
             float dt = Time.unscaledDeltaTime;
 
-            // Atalhos New Input System (Gamepad + Teclado)
             if (Keyboard.current != null)
             {
-                if (Keyboard.current.xKey.wasPressedThisFrame) CycleState(_selectedId);
-                if (Keyboard.current.yKey.wasPressedThisFrame) ToggleRoutes();
+                if (Keyboard.current.xKey.wasPressedThisFrame) { UIKitAudioManager.PlaySafe(UIKitSoundId.Enter); CycleState(_selectedId); }
+                if (Keyboard.current.yKey.wasPressedThisFrame) ToggleRoutes(true);
             }
             if (Gamepad.current != null)
             {
-                if (Gamepad.current.buttonWest.wasPressedThisFrame) CycleState(_selectedId);
-                if (Gamepad.current.buttonNorth.wasPressedThisFrame) ToggleRoutes();
-                if (Gamepad.current.buttonSouth.wasPressedThisFrame) SelectAndFocus(_selectedId);
+                if (Gamepad.current.buttonWest.wasPressedThisFrame) { UIKitAudioManager.PlaySafe(UIKitSoundId.Enter); CycleState(_selectedId); }
+                if (Gamepad.current.buttonNorth.wasPressedThisFrame) ToggleRoutes(true);
+                if (Gamepad.current.buttonSouth.wasPressedThisFrame) { UIKitAudioManager.PlaySafe(UIKitSoundId.MapRegionSelect); SelectAndFocus(_selectedId); }
                 if (Gamepad.current.leftShoulder.wasPressedThisFrame) StepFilter(-1);
                 if (Gamepad.current.rightShoulder.wasPressedThisFrame) StepFilter(1);
 
@@ -154,7 +161,6 @@ namespace MolimoByLulucaGameDev
                 }
             }
 
-            // Interpolação suave de pan e zoom
             if (_isDragging)
             {
                 _currentPan = _targetPan;
@@ -168,30 +174,30 @@ namespace MolimoByLulucaGameDev
 
             if (mapCanvas != null)
             {
-                mapCanvas.anchoredPosition = _currentPan;
-                mapCanvas.localScale = new Vector3(_currentZoom, _currentZoom, 1f);
+                if ((mapCanvas.anchoredPosition - _currentPan).sqrMagnitude > 0.001f)
+                    mapCanvas.anchoredPosition = _currentPan;
+                if (Mathf.Abs(mapCanvas.localScale.x - _currentZoom) > 0.0005f)
+                    mapCanvas.localScale = new Vector3(_currentZoom, _currentZoom, 1f);
             }
 
-            // Pulso animado no marcador de Kim
             if (kimPulseRing != null)
             {
                 _pulseTime += dt * 1.4f;
                 float cycle = _pulseTime % 1f;
                 float s = Mathf.Lerp(0.75f, 1.85f, cycle);
                 kimPulseRing.localScale = new Vector3(s, s, 1f);
-                var img = kimPulseRing.GetComponent<Image>();
-                if (img != null)
+                if (_kimPulseImage != null)
                 {
                     Color c = UIKitPalette.Champagne;
                     c.a = (1f - cycle) * 0.65f;
-                    img.color = c;
+                    _kimPulseImage.color = c;
                 }
             }
         }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (mapViewport == null) return;
+            if (mapViewport == null || (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused)) return;
             _isDragging = true;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(mapViewport, eventData.position, eventData.pressEventCamera, out _dragStartLocal);
             _dragStartPan = _targetPan;
@@ -199,7 +205,7 @@ namespace MolimoByLulucaGameDev
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (!_isDragging || mapViewport == null) return;
+            if (!_isDragging || mapViewport == null || (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused)) return;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(mapViewport, eventData.position, eventData.pressEventCamera, out Vector2 currentLocal);
             Vector2 delta = currentLocal - _dragStartLocal;
             _targetPan.x = Mathf.Clamp(_dragStartPan.x + delta.x, -panLimit.x, panLimit.x);
@@ -213,6 +219,7 @@ namespace MolimoByLulucaGameDev
 
         public void OnScroll(PointerEventData eventData)
         {
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
             float delta = eventData.scrollDelta.y > 0f ? 0.12f : -0.12f;
             _targetZoom = Mathf.Clamp(_targetZoom + delta, minZoom, maxZoom);
             RefreshZoomText();
@@ -222,7 +229,6 @@ namespace MolimoByLulucaGameDev
         {
             var reg = FindRegion(regionId);
             if (reg == null) return;
-            UIKitAudioManager.PlaySafe(UIKitSoundId.MapRegionSelect);
             _hasInteracted = true;
             _selectedId = reg.id;
             _targetZoom = Mathf.Max(1.12f, _targetZoom);
@@ -233,7 +239,6 @@ namespace MolimoByLulucaGameDev
 
         public void CenterOnKim()
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
             var kim = _regions.Find(r => r.isKimHere) ?? (_regions.Count > 0 ? _regions[0] : null);
             if (kim != null)
             {
@@ -249,7 +254,6 @@ namespace MolimoByLulucaGameDev
         {
             var reg = FindRegion(regionId);
             if (reg == null) return;
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Enter);
             if (reg.state == "Bloqueado") reg.state = "Descoberto";
             else if (reg.state == "Descoberto") reg.state = "Em Progresso";
             else reg.state = "Bloqueado";
@@ -258,7 +262,12 @@ namespace MolimoByLulucaGameDev
 
         public void ToggleRoutes()
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch);
+            ToggleRoutes(true);
+        }
+
+        private void ToggleRoutes(bool playSound)
+        {
+            if (playSound) UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch);
             _showRoutes = !_showRoutes;
             if (routesContainer != null) routesContainer.SetActive(_showRoutes);
             RefreshFilterVisuals();
@@ -309,19 +318,36 @@ namespace MolimoByLulucaGameDev
                 }
             }
 
-            // Atualiza cor das rotas (bloqueada = rubi tracejado/translúcido)
+            // Rotas: sólida para caminhos acessíveis, tracejada rubi quando bloqueada
             for (int i = 0; i < routeLines.Count && i < routePairs.Count; i++)
             {
+                var rt = routeLines[i];
+                if (rt == null) continue;
                 var a = FindRegion(routePairs[i].from);
                 var b = FindRegion(routePairs[i].to);
-                var img = routeLines[i] != null ? routeLines[i].GetComponent<Image>() : null;
-                if (img != null && a != null && b != null)
+                var img = rt.GetComponent<Image>();
+                if (img == null || a == null || b == null) continue;
+
+                bool blocked = a.state == "Bloqueado" || b.state == "Bloqueado";
+                if (blocked && dashedRouteSprite != null)
                 {
-                    bool blocked = a.state == "Bloqueado" || b.state == "Bloqueado";
-                    img.color = blocked
-                        ? new Color(0.549f, 0.176f, 0.176f, 0.48f)
-                        : new Color(0.875f, 0.812f, 0.651f, 0.36f);
+                    img.sprite = dashedRouteSprite;
+                    img.type = Image.Type.Tiled;
+                    img.pixelsPerUnitMultiplier = 1f;
                 }
+                else
+                {
+                    img.sprite = solidRouteSprite;
+                    img.type = Image.Type.Simple;
+                }
+
+                Vector2 sd = rt.sizeDelta;
+                sd.y = blocked ? 3f : 2f;
+                rt.sizeDelta = sd;
+
+                img.color = blocked
+                    ? new Color(0.788f, 0.306f, 0.306f, 0.56f)
+                    : new Color(0.875f, 0.812f, 0.651f, 0.38f);
             }
 
             var sel = FindRegion(_selectedId) ?? (_regions.Count > 0 ? _regions[0] : null);
@@ -349,31 +375,12 @@ namespace MolimoByLulucaGameDev
             {
                 if (filterButtons[i] == null) continue;
                 var fx = filterButtons[i].GetComponent<UIKitButtonFX>();
-                if (fx == null) continue;
-                bool active = Filters[i] == _activeFilter;
-                fx.SetColors(
-                    active ? UIKitPalette.Umbra : UIKitPalette.Basalt,
-                    UIKitPalette.Stone,
-                    active ? UIKitPalette.Champagne : UIKitPalette.HairlineBronze,
-                    UIKitPalette.ChampagneWarm,
-                    active ? UIKitPalette.ChampagneBright : UIKitPalette.Sand,
-                    UIKitPalette.Ivory
-                );
+                if (fx != null) fx.SetSelected(Filters[i] == _activeFilter);
             }
             if (routesToggleButton != null)
             {
                 var fx = routesToggleButton.GetComponent<UIKitButtonFX>();
-                if (fx != null)
-                {
-                    fx.SetColors(
-                        _showRoutes ? UIKitPalette.Umbra : UIKitPalette.Basalt,
-                        UIKitPalette.Stone,
-                        _showRoutes ? UIKitPalette.Gold : UIKitPalette.HairlineBronze,
-                        UIKitPalette.ChampagneWarm,
-                        _showRoutes ? UIKitPalette.Champagne : UIKitPalette.SandMuted,
-                        UIKitPalette.Ivory
-                    );
-                }
+                if (fx != null) fx.SetSelected(_showRoutes);
             }
         }
 

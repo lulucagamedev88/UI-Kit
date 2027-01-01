@@ -112,10 +112,18 @@ export interface Translations {
     title: string;
     subtitle: string;
     resume: string;
-    map: string;
-    equipment: string;
+    restart: string;
     settings: string;
-    exitToMenu: string;
+    mainMenu: string;
+    restartTitle: string;
+    restartBody: string;
+    restartConfirm: string;
+    quitTitle: string;
+    quitBody: string;
+    quitUnsavedBody: string;
+    quitConfirm: string;
+    cancel: string;
+    restartedStatus: string;
   };
   checklist: {
     tabTitle: string;
@@ -361,7 +369,6 @@ const PT_PT: Translations = {
     CUTSCENE: 'Cutscene System',
     HUD: 'HUD',
     WORLD_MAP: 'Mapa',
-    SOUND_KIT: 'Sound Kit',
     INVENTORY: 'Inventário',
     EQUIPMENT: 'Equipamento',
     SHOP: 'Loja',
@@ -473,12 +480,20 @@ const PT_PT: Translations = {
   },
   pause: {
     title: 'PAUSA',
-    subtitle: 'MOLIMO · FOCUS TRAP ATIVO [B]',
-    resume: 'Retomar',
-    map: 'Mapa',
-    equipment: 'Equipamentos',
-    settings: 'Definições',
-    exitToMenu: 'Sair para Menu',
+    subtitle: 'JOGO SUSPENSO · [START / ESC]',
+    resume: 'RETOMAR',
+    restart: 'REINICIAR',
+    settings: 'DEFINIÇÕES',
+    mainMenu: 'MENU PRINCIPAL',
+    restartTitle: 'REINICIAR SESSÃO?',
+    restartBody: 'Reiniciar a sessão atual sem alterar nem apagar os registos guardados?',
+    restartConfirm: 'Reiniciar',
+    quitTitle: 'SAIR PARA O MENU PRINCIPAL?',
+    quitBody: 'Sair da sessão atual e regressar ao Menu Principal?',
+    quitUnsavedBody: 'Existem alterações não guardadas na sessão atual. Sair para o Menu Principal e descartar alterações?',
+    quitConfirm: 'Sair para Menu',
+    cancel: 'Cancelar',
+    restartedStatus: 'Sessão reiniciada · saves preservados.',
   },
   checklist: {
     tabTitle: 'VALIDAÇÃO · UNITY 6.5',
@@ -775,22 +790,22 @@ const PT_PT: Translations = {
   },
   unityHub: {
     headerTitle: 'Pacote Único · Unity 6.5 (6000.5)',
-    headerSubtitle: 'UI_Kit_Molimo_LulucaGamedev — compatível com Unity 6.5, Input System (New) e uGUI/TMP.',
-    sprites: 'Sprites',
-    code: 'Código',
-    scenes: 'Cenas',
+    headerSubtitle: 'UI_Kit_Molimo_LulucaGamedev — compatível com Unity 6.5 URP, Input System (New) e uGUI/TMP.',
+    sprites: 'Sprites & Fontes',
+    code: 'Scripts C#',
+    scenes: 'Cenas & Prefabs',
     target: 'Alvo',
     tabs: {
       INPUT: 'Input System (Xbox)',
       ASMDEF: 'asmdef / Manifest',
-      ASSETS: 'Assets & Áudio',
+      ASSETS: 'Assets & UI',
       SETUP: 'Instalação',
     },
     setupLines: [
-      '1. Copie Assets/MOLIMO/UI/ para o projeto Unity 6.5.',
-      '2. Ative Input System Package (New) e uGUI / TextMeshPro (2.0+).',
-      '3. Execute Molimo > UI Kit v2 > Validar GUIDs & Integridade.',
-      '4. Abra Scenes/MainMenu/MainMenu.unity em Game View 1920×1080 (16:9).',
+      '1. Importe MOLIMO_UI_Kit_Unity65_URP.unitypackage (extrai Assets/UI_Kit/).',
+      '2. Ative Input System Package (New) e TextMeshPro (uGUI 2.0+).',
+      '3. Execute Molimo > Validate UI_Kit Integrity (Unity 6.5 URP).',
+      '4. Abra Assets/UI_Kit/Scenes/UIKit_MainMenu.unity em Game View 1920×1080 (16:9).',
     ],
   },
 };
@@ -803,7 +818,6 @@ const EN_US: Translations = {
     CUTSCENE: 'Cutscene System',
     HUD: 'HUD',
     WORLD_MAP: 'Map',
-    SOUND_KIT: 'Sound Kit',
     INVENTORY: 'Inventory',
     EQUIPMENT: 'Equipment',
     SHOP: 'Shop',
@@ -915,12 +929,20 @@ const EN_US: Translations = {
   },
   pause: {
     title: 'PAUSED',
-    subtitle: 'MOLIMO · FOCUS TRAP ACTIVE [B]',
-    resume: 'Resume',
-    map: 'Map',
-    equipment: 'Equipment',
-    settings: 'Settings',
-    exitToMenu: 'Return to Menu',
+    subtitle: 'GAME PAUSED · [START / ESC]',
+    resume: 'RESUME',
+    restart: 'RESTART',
+    settings: 'SETTINGS',
+    mainMenu: 'MAIN MENU',
+    restartTitle: 'RESTART SESSION?',
+    restartBody: 'Restart the current gameplay session without modifying or erasing saved slots?',
+    restartConfirm: 'Restart',
+    quitTitle: 'RETURN TO MAIN MENU?',
+    quitBody: 'Exit the current session and return to the Main Menu?',
+    quitUnsavedBody: 'You have unsaved progress in this session. Exit to the Main Menu and discard unsaved changes?',
+    quitConfirm: 'Exit to Menu',
+    cancel: 'Cancel',
+    restartedStatus: 'Session restarted · save slots preserved.',
   },
   checklist: {
     tabTitle: 'VALIDATION · UNITY 6.5',
@@ -1217,22 +1239,22 @@ const EN_US: Translations = {
   },
   unityHub: {
     headerTitle: 'Single Package · Unity 6.5 (6000.5)',
-    headerSubtitle: 'UI_Kit_Molimo_LulucaGamedev — compatible with Unity 6.5, Input System (New), and uGUI/TMP.',
-    sprites: 'Sprites',
-    code: 'Code',
-    scenes: 'Scenes',
+    headerSubtitle: 'UI_Kit_Molimo_LulucaGamedev — compatible with Unity 6.5 URP, Input System (New), and uGUI/TMP.',
+    sprites: 'Sprites & Fonts',
+    code: 'C# Scripts',
+    scenes: 'Scenes & Prefabs',
     target: 'Target',
     tabs: {
       INPUT: 'Input System (Xbox)',
       ASMDEF: 'asmdef / Manifest',
-      ASSETS: 'Assets & Audio',
+      ASSETS: 'Assets & UI',
       SETUP: 'Setup',
     },
     setupLines: [
-      '1. Copy Assets/MOLIMO/UI/ into your Unity 6.5 project.',
-      '2. Enable Input System Package (New) and uGUI / TextMeshPro (2.0+).',
-      '3. Run Molimo > UI Kit v2 > Validate GUIDs & Integrity.',
-      '4. Open Scenes/MainMenu/MainMenu.unity in 1920×1080 (16:9) Game View.',
+      '1. Import MOLIMO_UI_Kit_Unity65_URP.unitypackage (extracts to Assets/UI_Kit/).',
+      '2. Enable Input System Package (New) and TextMeshPro (uGUI 2.0+).',
+      '3. Run Molimo > Validate UI_Kit Integrity (Unity 6.5 URP).',
+      '4. Open Assets/UI_Kit/Scenes/UIKit_MainMenu.unity in 1920×1080 (16:9) Game View.',
     ],
   },
 };
@@ -1245,7 +1267,6 @@ const ES_ES: Translations = {
     CUTSCENE: 'Sistema de Cinemáticas',
     HUD: 'HUD',
     WORLD_MAP: 'Mapa',
-    SOUND_KIT: 'Sound Kit',
     INVENTORY: 'Inventario',
     EQUIPMENT: 'Equipo',
     SHOP: 'Tienda',
@@ -1357,12 +1378,20 @@ const ES_ES: Translations = {
   },
   pause: {
     title: 'PAUSA',
-    subtitle: 'MOLIMO · FOCUS TRAP ACTIVO [B]',
-    resume: 'Reanudar',
-    map: 'Mapa',
-    equipment: 'Equipo',
-    settings: 'Ajustes',
-    exitToMenu: 'Volver al Menú',
+    subtitle: 'JUEGO EN PAUSA · [START / ESC]',
+    resume: 'REANUDAR',
+    restart: 'REINICIAR',
+    settings: 'AJUSTES',
+    mainMenu: 'MENÚ PRINCIPAL',
+    restartTitle: '¿REINICIAR SESIÓN?',
+    restartBody: '¿Reiniciar la sesión actual sin modificar ni borrar las partidas guardadas?',
+    restartConfirm: 'Reiniciar',
+    quitTitle: '¿VOLVER AL MENÚ PRINCIPAL?',
+    quitBody: '¿Salir de la sesión actual y volver al Menú Principal?',
+    quitUnsavedBody: 'Hay cambios sin guardar en la sesión actual. ¿Salir al Menú Principal y descartar cambios?',
+    quitConfirm: 'Salir al Menú',
+    cancel: 'Cancelar',
+    restartedStatus: 'Sesión reiniciada · partidas conservadas.',
   },
   checklist: {
     tabTitle: 'VALIDACIÓN · UNITY 6.5',
@@ -1659,22 +1688,22 @@ const ES_ES: Translations = {
   },
   unityHub: {
     headerTitle: 'Paquete Único · Unity 6.5 (6000.5)',
-    headerSubtitle: 'UI_Kit_Molimo_LulucaGamedev — compatible con Unity 6.5, Input System (New) y uGUI/TMP.',
-    sprites: 'Sprites',
-    code: 'Código',
-    scenes: 'Escenas',
+    headerSubtitle: 'UI_Kit_Molimo_LulucaGamedev — compatible con Unity 6.5 URP, Input System (New) y uGUI/TMP.',
+    sprites: 'Sprites y Fuentes',
+    code: 'Scripts C#',
+    scenes: 'Escenas y Prefabs',
     target: 'Destino',
     tabs: {
       INPUT: 'Input System (Xbox)',
       ASMDEF: 'asmdef / Manifest',
-      ASSETS: 'Assets & Audio',
+      ASSETS: 'Assets y UI',
       SETUP: 'Instalación',
     },
     setupLines: [
-      '1. Copia Assets/MOLIMO/UI/ al proyecto Unity 6.5.',
-      '2. Activa Input System Package (New) y uGUI / TextMeshPro (2.0+).',
-      '3. Ejecuta Molimo > UI Kit v2 > Validar GUIDs & Integridad.',
-      '4. Abre Scenes/MainMenu/MainMenu.unity en Game View 1920×1080 (16:9).',
+      '1. Importa MOLIMO_UI_Kit_Unity65_URP.unitypackage (extrae Assets/UI_Kit/).',
+      '2. Activa Input System Package (New) y TextMeshPro (uGUI 2.0+).',
+      '3. Ejecuta Molimo > Validate UI_Kit Integrity (Unity 6.5 URP).',
+      '4. Abre Assets/UI_Kit/Scenes/UIKit_MainMenu.unity en Game View 1920×1080 (16:9).',
     ],
   },
 };

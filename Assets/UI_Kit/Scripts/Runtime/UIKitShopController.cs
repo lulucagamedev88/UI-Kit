@@ -8,10 +8,13 @@ namespace MolimoByLulucaGameDev
 {
     /// <summary>
     /// 08. Loja · Relicário do Nómade (Comprar / Vender).
-    /// Cálculo em tempo real de "Saldo após operação" e botão Comprar/Vender (X Aurum).
+    /// Cálculo em tempo real de "Saldo após operação", botão Comprar/Vender (X Aurum),
+    /// e inversão Champanhe (#DFCFA6 / #0D0B09) e Rubi (#8C2D2D) igual ao GameView.
     /// </summary>
     public class UIKitShopController : MonoBehaviour
     {
+        private static readonly List<UIKitItemData> EmptyList = new List<UIKitItemData>();
+
         [Header("Cabeçalho & Abas")]
         public TextMeshProUGUI balanceHeaderText;
         public Button buyTabButton;
@@ -69,10 +72,15 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+
             if (Gamepad.current != null)
             {
                 if (Gamepad.current.leftShoulder.wasPressedThisFrame || Gamepad.current.rightShoulder.wasPressedThisFrame)
+                {
+                    UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch);
                     SetMode(!_buyMode);
+                }
                 if (Gamepad.current.buttonWest.wasPressedThisFrame)
                     Transact();
             }
@@ -82,7 +90,6 @@ namespace MolimoByLulucaGameDev
 
         public void SetMode(bool buyMode)
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch);
             _buyMode = buyMode;
             _selectedIndex = 0;
             if (noticeText != null) noticeText.text = "";
@@ -91,7 +98,6 @@ namespace MolimoByLulucaGameDev
 
         private void SelectRow(int index)
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
             _hasSelected = true;
             _selectedIndex = index;
             if (noticeText != null) noticeText.text = "";
@@ -119,7 +125,7 @@ namespace MolimoByLulucaGameDev
 
         private List<UIKitItemData> GetCurrentList()
         {
-            if (UIKitSession.Instance == null) return new List<UIKitItemData>();
+            if (UIKitSession.Instance == null) return EmptyList;
             return _buyMode ? UIKitSession.Instance.shopStock : UIKitSession.Instance.sellableItems;
         }
 
@@ -131,7 +137,6 @@ namespace MolimoByLulucaGameDev
             if (balanceHeaderText != null)
                 balanceHeaderText.text = $"{session.aurumBalance} AURUM";
 
-            // Estilo visual das abas Comprar / Vender
             UpdateTabFX(buyTabButton, _buyMode);
             UpdateTabFX(sellTabButton, !_buyMode);
 
@@ -148,8 +153,19 @@ namespace MolimoByLulucaGameDev
                 bool isSel = _hasSelected && i == _selectedIndex;
                 bool insufficient = _buyMode && session.aurumBalance < price;
 
-                if (i < rowBorders.Count && rowBorders[i] != null)
-                    rowBorders[i].color = isSel ? UIKitPalette.ChampagneBright : UIKitPalette.HairlineBronze;
+                if (rowButtons[i] != null)
+                {
+                    var fx = rowButtons[i].GetComponent<UIKitButtonFX>();
+                    if (fx != null)
+                    {
+                        fx.SetActiveColors(UIKitPalette.ChampagneStam, UIKitPalette.ChampagneBright, UIKitPalette.Obsidian);
+                        fx.SetSelected(isSel);
+                    }
+                    else if (i < rowBorders.Count && rowBorders[i] != null)
+                    {
+                        rowBorders[i].color = isSel ? UIKitPalette.ChampagneBright : UIKitPalette.HairlineBronze;
+                    }
+                }
                 if (i < rowIcons.Count && rowIcons[i] != null)
                 {
                     rowIcons[i].sprite = item.cachedSprite;
@@ -157,13 +173,22 @@ namespace MolimoByLulucaGameDev
                     rowIcons[i].preserveAspect = true;
                 }
                 if (i < rowTitleTexts.Count && rowTitleTexts[i] != null)
+                {
                     rowTitleTexts[i].text = item.name;
+                    rowTitleTexts[i].color = isSel ? UIKitPalette.Obsidian : UIKitPalette.Ivory;
+                }
                 if (i < rowMetaTexts.Count && rowMetaTexts[i] != null)
+                {
                     rowMetaTexts[i].text = $"{item.category} · Estoque: {count}";
+                    rowMetaTexts[i].color = isSel ? new Color(0.24f, 0.19f, 0.13f, 0.9f) : UIKitPalette.Sand;
+                }
                 if (i < rowPriceTexts.Count && rowPriceTexts[i] != null)
                 {
                     rowPriceTexts[i].text = price.ToString();
-                    rowPriceTexts[i].color = insufficient ? UIKitPalette.RubyHighlight : UIKitPalette.Champagne;
+                    if (insufficient)
+                        rowPriceTexts[i].color = isSel ? UIKitPalette.Ruby : UIKitPalette.RubyHighlight;
+                    else
+                        rowPriceTexts[i].color = isSel ? UIKitPalette.Obsidian : UIKitPalette.Champagne;
                 }
             }
 
@@ -203,19 +228,11 @@ namespace MolimoByLulucaGameDev
             }
         }
 
-        private void UpdateTabFX(Button btn, bool active)
+        private static void UpdateTabFX(Button btn, bool active)
         {
             if (btn == null) return;
             var fx = btn.GetComponent<UIKitButtonFX>();
-            if (fx == null) return;
-            fx.SetColors(
-                active ? UIKitPalette.Umbra : UIKitPalette.Basalt,
-                UIKitPalette.Stone,
-                active ? UIKitPalette.Champagne : UIKitPalette.HairlineBronze,
-                UIKitPalette.ChampagneWarm,
-                active ? UIKitPalette.ChampagneBright : UIKitPalette.Sand,
-                UIKitPalette.Ivory
-            );
+            if (fx != null) fx.SetSelected(active);
         }
     }
 }

@@ -26,7 +26,7 @@ namespace MolimoByLulucaGameDev
         public string description;
         public List<UIKitItemStat> stats = new List<UIKitItemStat>();
 
-        // Preenchido em tempo de construção pelo Editor ou Resources
+        // Preenchido em tempo de carga pelo UIKitAssetCatalog
         [NonSerialized] public Sprite cachedSprite;
 
         public UIKitItemData Clone()
@@ -179,6 +179,15 @@ namespace MolimoByLulucaGameDev
     }
 
     [Serializable]
+    public class UIKitCreditsData
+    {
+        public string programming = "Luluca GameDev";
+        public string artDirection = "Desolate Royal Fantasy";
+        public string musicAndSound = "Molimo Audio Team (3-Sound System)";
+        public string acknowledgements = "Comunidade Molimo";
+    }
+
+    [Serializable]
     public class UIKitSettingsData
     {
         public bool isGamepad = false;
@@ -204,7 +213,7 @@ namespace MolimoByLulucaGameDev
     }
 
     /// <summary>
-    /// Identificadores de SFX do Sound Kit.
+    /// Identificadores de SFX do Sound Kit MOLIMO.
     /// Os 3 núcleos (Select/Enter/Exit) têm prioridade; clipes estendidos usam fallback automático.
     /// </summary>
     public enum UIKitSoundId
@@ -219,86 +228,22 @@ namespace MolimoByLulucaGameDev
         WindowClose,
         TabSwitch,
         Equip,
+        Unequip,
         Purchase,
         PurchaseFailed,
         Sell,
+        CurrencyUpdate,
         MapOpen,
         MapClose,
         MapRegionSelect,
         HealthRestored,
-        HealthLow
-    }
-
-    /// <summary>
-    /// Catálogo centralizado de referências de dados JSON e Sprites (atribuído pelo UIKitBuilder).
-    /// </summary>
-    public class UIKitAssetCatalog : MonoBehaviour
-    {
-        public TextAsset itemsJson;
-        public TextAsset shopJson;
-        public TextAsset mapRegionsJson;
-        public TextAsset cutsceneCuesJson;
-        public List<UIKitSpriteEntry> sprites = new List<UIKitSpriteEntry>();
-
-        private Dictionary<string, Sprite> _spriteLookup;
-
-        public Sprite FindSprite(string assetPath)
-        {
-            if (string.IsNullOrEmpty(assetPath)) return null;
-            if (_spriteLookup == null)
-            {
-                _spriteLookup = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
-                for (int i = 0; i < sprites.Count; i++)
-                {
-                    if (sprites[i] != null && !string.IsNullOrEmpty(sprites[i].path) && sprites[i].sprite != null)
-                        _spriteLookup[sprites[i].path] = sprites[i].sprite;
-                }
-            }
-            _spriteLookup.TryGetValue(assetPath, out Sprite result);
-            return result;
-        }
-
-        public UIKitItemsDatabase LoadItems()
-        {
-            var db = itemsJson != null && !string.IsNullOrEmpty(itemsJson.text)
-                ? JsonUtility.FromJson<UIKitItemsDatabase>(itemsJson.text)
-                : new UIKitItemsDatabase();
-            if (db == null) db = new UIKitItemsDatabase();
-            if (db.items != null)
-            {
-                for (int i = 0; i < db.items.Count; i++)
-                    db.items[i].cachedSprite = FindSprite(db.items[i].spritePath);
-            }
-            if (db.initialBag != null)
-            {
-                for (int i = 0; i < db.initialBag.Count; i++)
-                    db.initialBag[i].cachedSprite = FindSprite(db.initialBag[i].spritePath);
-            }
-            return db;
-        }
-
-        public UIKitShopDatabase LoadShop()
-        {
-            var db = shopJson != null && !string.IsNullOrEmpty(shopJson.text)
-                ? JsonUtility.FromJson<UIKitShopDatabase>(shopJson.text)
-                : new UIKitShopDatabase();
-            return db ?? new UIKitShopDatabase();
-        }
-
-        public UIKitMapDatabase LoadMap()
-        {
-            var db = mapRegionsJson != null && !string.IsNullOrEmpty(mapRegionsJson.text)
-                ? JsonUtility.FromJson<UIKitMapDatabase>(mapRegionsJson.text)
-                : new UIKitMapDatabase();
-            return db ?? new UIKitMapDatabase();
-        }
-
-        public UIKitCutsceneDatabase LoadCutscene()
-        {
-            var db = cutsceneCuesJson != null && !string.IsNullOrEmpty(cutsceneCuesJson.text)
-                ? JsonUtility.FromJson<UIKitCutsceneDatabase>(cutsceneCuesJson.text)
-                : new UIKitCutsceneDatabase();
-            return db ?? new UIKitCutsceneDatabase();
-        }
+        HealthLow,
+        StaminaLow,
+        StaminaRestored,
+        InventoryOpen,
+        InventoryClose,
+        ShopOpen,
+        ShopClose,
+        Notification
     }
 }

@@ -8,7 +8,7 @@ namespace MolimoByLulucaGameDev
 {
     /// <summary>
     /// 03. Cutscene System (Slot 01, temporizador inicial 1.8s / 12.0s).
-    /// Sem barras de loading, legendas sincronizadas (seq_01..seq_03) e botão Saltar ›.
+    /// Zero alocações por frame: atualiza texto do temporizador apenas a cada 0.1s e legendas apenas ao trocar de cue.
     /// </summary>
     public class UIKitCutsceneController : MonoBehaviour
     {
@@ -30,11 +30,16 @@ namespace MolimoByLulucaGameDev
         [Header("Estado")]
         public bool isPlaying = false;
         public bool showSubtitles = true;
+        public bool showSafeMargins = false;
         public float elapsed = 1.8f;
         public float totalDuration = 12.0f;
 
         private List<UIKitCutsceneCue> _cues = new List<UIKitCutsceneCue>();
         private int _slotId = 1;
+        private int _lastTenths = -1;
+        private int _lastCueIndex = -1;
+        private bool _lastPlaying;
+        private bool _lastSubtitles;
 
         private void Start()
         {
@@ -60,50 +65,55 @@ namespace MolimoByLulucaGameDev
                 _cues.Add(new UIKitCutsceneCue { id = "seq_03", start = 8f, end = 12f, label = "Frame Demo 03 / Sequência Substituível", text = "A travessia começa além do santuário esquecido." });
             }
 
+            if (tabTitleText != null)
+                tabTitleText.text = $"CUTSCENE · SLOT 0{_slotId}";
+
             if (playPauseButton != null) playPauseButton.onClick.AddListener(TogglePlay);
             if (skipButton != null) skipButton.onClick.AddListener(SkipCutscene);
             if (subtitlesToggle != null)
             {
                 subtitlesToggle.SetIsOnWithoutNotify(showSubtitles);
-                subtitlesToggle.onValueChanged.AddListener(v => { showSubtitles = v; RefreshUI(); });
+                subtitlesToggle.onValueChanged.AddListener(v => { showSubtitles = v; RefreshUI(false); });
             }
 
-            RefreshUI();
+            if (safeMarginsFrame != null) safeMarginsFrame.SetActive(showSafeMargins);
+            RefreshUI(force: true);
         }
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
-                TogglePlay();
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                SkipCutscene();
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.spaceKey.wasPressedThisFrame) TogglePlay();
+                if (Keyboard.current.escapeKey.wasPressedThisFrame) SkipCutscene();
+            }
             if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
                 SkipCutscene();
 
-            if (isPlaying)
+            if (!isPlaying) return;
+
+            elapsed += Time.unscaledDeltaTime;
+            if (elapsed >= totalDuration)
             {
-                elapsed += Time.unscaledDeltaTime;
-                if (elapsed >= totalDuration)
-                {
-                    elapsed = totalDuration;
-                    isPlaying = false;
-                    OnCutsceneFinished();
-                }
-                RefreshUI();
+                elapsed = totalDuration;
+                isPlaying = false;
+                OnCutsceneFinished();
+                return;
             }
+            RefreshUI(force: false);
         }
 
         public void TogglePlay()
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
             if (elapsed >= totalDuration) elapsed = 0f;
             isPlaying = !isPlaying;
-            RefreshUI();
+            RefreshUI(force: false);
         }
 
         public void SkipCutscene()
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
             isPlaying = false;
             elapsed = totalDuration;
             OnCutsceneFinished();
@@ -111,33 +121,51 @@ namespace MolimoByLulucaGameDev
 
         private void OnCutsceneFinished()
         {
+            RefreshUI(force: true);
             if (UIKitSession.Instance != null)
                 UIKitSession.Instance.LoadSceneIfAvailable(UIKitSession.Instance.hudSceneName);
-            RefreshUI();
         }
 
-        private void RefreshUI()
+        private void RefreshUI(bool force)
         {
-            if (tabTitleText != null)
-                tabTitleText.text = $"CUTSCENE · SLOT 0{_slotId}";
-            if (timerText != null)
-                timerText.text = $"{elapsed:0.0}s / {totalDuration:0}s";
-            if (playPauseLabel != null)
-                playPauseLabel.text = isPlaying ? "Pausar" : "Reproduzir";
+            int tenths = Mathf.FloorToInt(elapsed * 10f);
+            if (force || tenths != _lastTenths)
+            {
+                _lastTenths = tenths;
+                if (timerText != null)
+                    timerText.text = $"{elapsed:0.0}s / {totalDuration:0}s";
+            }
 
-            UIKitCutsceneCue activeCue = _cues[_cues.Count - 1];
+            if (force || isPlaying != _lastPlaying)
+            {
+                _lastPlaying = isPlaying;
+                if (playPauseLabel != null)
+                    playPauseLabel.text = isPlaying ? "Pausar" : "Reproduzir";
+            }
+
+            int cueIdx = _cues.Count - 1;
             for (int i = 0; i < _cues.Count; i++)
             {
                 if (elapsed >= _cues[i].start && elapsed < _cues[i].end)
                 {
-                    activeCue = _cues[i];
+                    cueIdx = i;
                     break;
                 }
             }
 
-            if (cueLabelText != null) cueLabelText.text = activeCue.label;
-            if (subtitleText != null) subtitleText.text = activeCue.text;
-            if (subtitleContainer != null) subtitleContainer.SetActive(showSubtitles);
+            if (force || cueIdx != _lastCueIndex)
+            {
+                _lastCueIndex = cueIdx;
+                var activeCue = _cues[cueIdx];
+                if (cueLabelText != null) cueLabelText.text = activeCue.label;
+                if (subtitleText != null) subtitleText.text = activeCue.text;
+            }
+
+            if (force || showSubtitles != _lastSubtitles)
+            {
+                _lastSubtitles = showSubtitles;
+                if (subtitleContainer != null) subtitleContainer.SetActive(showSubtitles);
+            }
         }
     }
 }

@@ -14,11 +14,12 @@ namespace MolimoByLulucaGameDev
     public class UIKitRegistrationController : MonoBehaviour
     {
         public const int MaxLength = 16;
-        private static readonly Regex ValidRegex = new Regex("^[A-Z0-9\\- ]+$");
+        private static readonly Regex ValidRegex = new Regex("^[A-Z0-9\\- ]+$", RegexOptions.Compiled);
 
         [Header("Cabeçalho & Entrada")]
         public TextMeshProUGUI tabTitleText;
         public TextMeshProUGUI charCountText;
+        public TextMeshProUGUI inlineCharCountText;
         public TMP_InputField nameInput;
         public Graphic blockCaret;
 
@@ -38,17 +39,24 @@ namespace MolimoByLulucaGameDev
         private float _caretTimer;
         private bool _caretVisible = true;
         private bool _suppressInputEvent;
+        private int _lastLength = -1;
 
         private void Start()
         {
             if (UIKitSession.Instance != null)
                 slotId = UIKitSession.Instance.activeSlotId;
 
+            if (tabTitleText != null)
+                tabTitleText.text = $"INSERIR NOME · SLOT 0{slotId}";
+
             if (nameInput != null)
             {
                 nameInput.characterLimit = MaxLength;
                 nameInput.onValueChanged.AddListener(OnInputChanged);
+                nameInput.onSubmit.AddListener(_ => ConfirmName());
                 nameInput.text = "";
+                nameInput.Select();
+                nameInput.ActivateInputField();
             }
 
             for (int i = 0; i < keyButtons.Count && i < keyValues.Count; i++)
@@ -70,10 +78,11 @@ namespace MolimoByLulucaGameDev
             // Cursor em bloco piscante quando o campo está vazio
             if (blockCaret != null)
             {
-                bool showEmptyCaret = GetCurrentName().Length == 0;
+                bool showEmptyCaret = _lastLength <= 0;
                 if (!showEmptyCaret)
                 {
-                    blockCaret.gameObject.SetActive(false);
+                    if (blockCaret.gameObject.activeSelf)
+                        blockCaret.gameObject.SetActive(false);
                 }
                 else
                 {
@@ -82,18 +91,25 @@ namespace MolimoByLulucaGameDev
                     {
                         _caretTimer = 0f;
                         _caretVisible = !_caretVisible;
+                        blockCaret.gameObject.SetActive(_caretVisible);
                     }
-                    blockCaret.gameObject.SetActive(_caretVisible);
+                    else if (!blockCaret.gameObject.activeSelf && _caretVisible)
+                    {
+                        blockCaret.gameObject.SetActive(true);
+                    }
                 }
             }
 
-            // Atalhos New Input System
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                CancelRegistration();
-            else if (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
-                CancelRegistration();
-            else if (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame)
-                DeleteLastChar();
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.escapeKey.wasPressedThisFrame) CancelRegistration();
+                else if (Keyboard.current.enterKey.wasPressedThisFrame && (nameInput == null || !nameInput.isFocused)) ConfirmName();
+            }
+            else if (Gamepad.current != null)
+            {
+                if (Gamepad.current.buttonEast.wasPressedThisFrame) CancelRegistration();
+                else if (Gamepad.current.buttonWest.wasPressedThisFrame) DeleteLastChar();
+            }
         }
 
         private void OnInputChanged(string raw)
@@ -121,17 +137,15 @@ namespace MolimoByLulucaGameDev
             string current = GetCurrentName();
             if (current.Length >= MaxLength)
             {
-                UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
+                UIKitAudioManager.PlaySafe(UIKitSoundId.Disabled);
                 return;
             }
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Enter);
             string ch = key == "—" ? "-" : key.ToUpperInvariant();
             SetName(current + ch);
         }
 
         public void DeleteLastChar()
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
             string current = GetCurrentName();
             if (current.Length > 0)
                 SetName(current.Substring(0, current.Length - 1));
@@ -145,7 +159,6 @@ namespace MolimoByLulucaGameDev
                 UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
                 return;
             }
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Enter);
             if (UIKitSession.Instance != null)
             {
                 UIKitSession.Instance.SaveRegistration(trimmed, slotId);
@@ -155,7 +168,6 @@ namespace MolimoByLulucaGameDev
 
         public void CancelRegistration()
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
             if (UIKitSession.Instance != null)
                 UIKitSession.Instance.LoadSceneIfAvailable(UIKitSession.Instance.mainMenuSceneName);
         }
@@ -185,10 +197,12 @@ namespace MolimoByLulucaGameDev
         private void RefreshUI()
         {
             string current = GetCurrentName();
-            if (tabTitleText != null)
-                tabTitleText.text = $"INSERIR NOME · SLOT 0{slotId}";
+            _lastLength = current.Length;
+            string countStr = $"{current.Length} / {MaxLength}";
             if (charCountText != null)
-                charCountText.text = $"{current.Length} / {MaxLength}";
+                charCountText.text = countStr;
+            if (inlineCharCountText != null)
+                inlineCharCountText.text = countStr;
             if (confirmButton != null)
                 confirmButton.interactable = IsValid(current);
         }

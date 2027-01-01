@@ -1,11 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { configureUiAudio, playUiSound } from '../audio/uiAudio';
+import { playUiSound } from '../audio/uiAudio';
 import {
-  LabeledSlider,
-  LabeledToggle,
-  MetricCard,
   MolimoButton,
-  MolimoDivider,
   MolimoPanel,
   SectionHeader,
 } from '../components/MolimoPrimitives';
@@ -247,7 +243,7 @@ const MAP_ROUTES: Array<[string, string]> = [
 
 const MAP_FILTERS: MapFilter[] = ['Todos', 'Descoberto', 'Em Progresso', 'Bloqueado'];
 
-export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean }> = ({ showGrid, showVeins }) => {
+export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean; fill?: boolean }> = ({ showGrid, showVeins, fill = false }) => {
   const { t } = useI18n();
   const [regions, setRegions] = useState<MapRegionNode[]>(INIT_REGIONS);
   const [selectedId, setSelectedId] = useState<string>('central');
@@ -327,7 +323,7 @@ export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean }> =
     state === 'Descoberto' ? '#dfcfa6' : state === 'Em Progresso' ? '#c99848' : '#c94e4e';
 
   return (
-    <div data-gp-scope="map" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div data-gp-scope="map" style={{ display: 'flex', flexDirection: 'column', gap: 8, ...(fill ? { flex: 1, minHeight: 0 } : {}) }}>
       <SectionHeader
         title={t.worldMap.headerTitle}
         subtitle={t.worldMap.headerSubtitle}
@@ -342,9 +338,10 @@ export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean }> =
         tabRight={<span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--gold)' }}>{selected.code}</span>}
         tier="ancestral"
         showVeins={showVeins}
+        fill={fill}
       >
-        <div className="split-2-wide">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className={`hld-map-layout ${fill ? 'fill' : ''}`}>
+          <div className="hld-map-main-col">
             {/* Filtro rápido por legenda */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -557,7 +554,7 @@ export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean }> =
 
             <p style={{ fontSize: 10.5, color: 'var(--parchment)', lineHeight: 1.5 }}>{t.worldMap.regions[selected.id]?.desc ?? selected.desc}</p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 'auto' }}>
               <MolimoButton gpId="map-focus-btn" compact variant="primary" diamond fullWidth onClick={() => selectAndFocus(selected)}>
                 {t.worldMap.focusRegion}
               </MolimoButton>
@@ -568,63 +565,6 @@ export const WorldMapView: React.FC<{ showGrid: boolean; showVeins: boolean }> =
           </div>
         </div>
       </MolimoPanel>
-    </div>
-  );
-};
-
-/* ── SOUND KIT ─────────────────────────────────────────────────────────────── */
-export const SoundKitView: React.FC<{ showVeins: boolean }> = ({ showVeins }) => {
-  const { t } = useI18n();
-  const [master, setMaster] = useState(0.85);
-  const [ui, setUi] = useState(0.85);
-  const [muted, setMuted] = useState(false);
-  const [last, setLast] = useState<string | null>(null);
-
-  useEffect(() => configureUiAudio(master, ui, muted), [master, ui, muted]);
-
-  const sounds = [
-    { id: 'UI_Select' as const, sound: 'select' as const, meta: 'Mono · 75ms · UISoundId.UI_Select', desc: t.soundKit.descs.UI_Select },
-    { id: 'UI_Enter' as const, sound: 'enter' as const, meta: 'Estéreo · 185ms · UISoundId.UI_Enter', desc: t.soundKit.descs.UI_Enter },
-    { id: 'UI_Exit' as const, sound: 'exit' as const, meta: 'Mono · 165ms · UISoundId.UI_Exit', desc: t.soundKit.descs.UI_Exit },
-  ];
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionHeader title={t.soundKit.headerTitle} subtitle={t.soundKit.headerSubtitle} />
-      <div className="split-2">
-        <MolimoPanel tabTitle="MOLIMO_UI_SOUNDKIT" tier="ancestral" showVeins={showVeins}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {sounds.map((s) => (
-              <div key={s.id} style={{ padding: 10, background: 'var(--obsidian)', border: `1px solid ${last === s.id ? 'var(--champagne)' : 'rgba(122,94,59,0.45)'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--champagne)', fontWeight: 600 }}>{s.id}</div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--sand)' }}>{s.meta}</div>
-                  <div style={{ fontSize: 10, color: 'var(--ivory)', marginTop: 2 }}>{s.desc}</div>
-                </div>
-                <MolimoButton compact variant="primary" diamond disabled={muted} onClick={() => { setLast(s.id); playUiSound(s.sound); }}>
-                  {t.soundKit.listen}
-                </MolimoButton>
-              </div>
-            ))}
-          </div>
-        </MolimoPanel>
-
-        <MolimoPanel tabTitle={t.soundKit.mixerTab} tier="royal" showVeins={showVeins}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-              <MetricCard label="WAVs" value="3" color="var(--champagne)" />
-              <MetricCard label={t.soundKit.rate} value="48kHz" />
-              <MetricCard label={t.soundKit.transition} value={t.soundKit.zeroSound} color="var(--champagne-stamina)" />
-            </div>
-            <MolimoDivider />
-            <LabeledSlider label={t.soundKit.masterVol} value={master} min={0} max={1} step={0.01} displayValue={`${Math.round(master * 100)}%`} onChange={setMaster} />
-            <LabeledSlider label={t.soundKit.uiVol} value={ui} min={0} max={1} step={0.01} displayValue={`${Math.round(ui * 100)}%`} onChange={setUi} />
-            <MolimoButton compact fullWidth variant={muted ? 'danger' : 'secondary'} onClick={() => setMuted(!muted)}>
-              {muted ? t.soundKit.mutedBtn : t.soundKit.activeBtn}
-            </MolimoButton>
-          </div>
-        </MolimoPanel>
-      </div>
     </div>
   );
 };

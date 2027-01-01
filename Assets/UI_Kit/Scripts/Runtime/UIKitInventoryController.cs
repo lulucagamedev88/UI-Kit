@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,6 +32,7 @@ namespace MolimoByLulucaGameDev
         public List<Image> slotIconImages = new List<Image>();
         public List<TextMeshProUGUI> slotQtyTexts = new List<TextMeshProUGUI>();
         public List<TextMeshProUGUI> slotEmptyDiamonds = new List<TextMeshProUGUI>();
+        public List<Graphic> slotEmptyMarkers = new List<Graphic>();
 
         [Header("Inspetor Lateral")]
         public Image inspectorIcon;
@@ -45,8 +47,9 @@ namespace MolimoByLulucaGameDev
         public Button discardButton;
         public TextMeshProUGUI feedbackText;
 
+        private readonly List<UIKitItemData> _filtered = new List<UIKitItemData>();
+        private readonly StringBuilder _statsSb = new StringBuilder(160);
         private List<UIKitItemData> _allItems = new List<UIKitItemData>();
-        private List<UIKitItemData> _filtered = new List<UIKitItemData>();
         private string _activeCategory = "Todos";
         private string _selectedId;
         private bool _hasSelected;
@@ -82,8 +85,8 @@ namespace MolimoByLulucaGameDev
             }
 
             if (primaryActionButton != null) primaryActionButton.onClick.AddListener(OnPrimaryAction);
-            if (detailsButton != null) detailsButton.onClick.AddListener(OnDetails);
-            if (discardButton != null) discardButton.onClick.AddListener(OnDiscard);
+            if (detailsButton != null) detailsButton.onClick.AddListener(() => OnDetails(false));
+            if (discardButton != null) discardButton.onClick.AddListener(() => OnDiscard(false));
 
             RebuildFiltered();
             RefreshAll();
@@ -97,23 +100,24 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
+
             if (Gamepad.current != null)
             {
-                if (Gamepad.current.leftShoulder.wasPressedThisFrame) StepCategory(-1);
-                if (Gamepad.current.rightShoulder.wasPressedThisFrame) StepCategory(1);
-                if (Gamepad.current.buttonNorth.wasPressedThisFrame) OnDetails();
-                if (Gamepad.current.buttonWest.wasPressedThisFrame) OnDiscard();
+                if (Gamepad.current.leftShoulder.wasPressedThisFrame) { UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch); StepCategory(-1); }
+                if (Gamepad.current.rightShoulder.wasPressedThisFrame) { UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch); StepCategory(1); }
+                if (Gamepad.current.buttonNorth.wasPressedThisFrame) OnDetails(true);
+                if (Gamepad.current.buttonWest.wasPressedThisFrame) OnDiscard(true);
             }
             if (Keyboard.current != null)
             {
-                if (Keyboard.current.yKey.wasPressedThisFrame) OnDetails();
-                if (Keyboard.current.xKey.wasPressedThisFrame) OnDiscard();
+                if (Keyboard.current.yKey.wasPressedThisFrame) OnDetails(true);
+                if (Keyboard.current.xKey.wasPressedThisFrame) OnDiscard(true);
             }
         }
 
         public void SelectCategory(string category)
         {
-            UIKitAudioManager.PlaySafe(UIKitSoundId.TabSwitch);
             _activeCategory = category;
             RebuildFiltered();
             RefreshAll();
@@ -139,7 +143,6 @@ namespace MolimoByLulucaGameDev
         private void SelectSlot(int index)
         {
             if (index < 0 || index >= _filtered.Count) return;
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
             _hasSelected = true;
             _selectedId = _filtered[index].id;
             if (feedbackText != null) feedbackText.text = "";
@@ -159,7 +162,6 @@ namespace MolimoByLulucaGameDev
         {
             var sel = GetSelectedItem();
             if (sel == null) return;
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Equip);
             if (feedbackText != null)
             {
                 feedbackText.text = sel.category == "Consumíveis"
@@ -167,27 +169,24 @@ namespace MolimoByLulucaGameDev
                     : $"Equipado: {sel.name}";
             }
             if (UIKitSession.Instance != null && !string.IsNullOrEmpty(sel.equipSlot))
-            {
-                if (sel.equipSlot == "Escudo Ancestral") UIKitSession.Instance.equippedShieldId = sel.id;
-                else if (sel.equipSlot == "Arma Principal") UIKitSession.Instance.equippedWeaponId = sel.id;
-            }
+                UIKitSession.Instance.SetEquippedItem(sel.equipSlot, sel.id);
         }
 
-        private void OnDetails()
+        private void OnDetails(bool playSound)
         {
             var sel = GetSelectedItem();
             if (sel == null) return;
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
+            if (playSound) UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
             _hasSelected = true;
             if (feedbackText != null) feedbackText.text = $"Inspecionado: {sel.name}";
             RefreshAll();
         }
 
-        private void OnDiscard()
+        private void OnDiscard(bool playSound)
         {
             var sel = GetSelectedItem();
             if (sel == null) return;
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
+            if (playSound) UIKitAudioManager.PlaySafe(UIKitSoundId.Exit);
             _hasSelected = true;
             if (feedbackText != null) feedbackText.text = $"Marcado para descarte: {sel.name}";
             RefreshAll();
@@ -208,32 +207,48 @@ namespace MolimoByLulucaGameDev
             {
                 if (categoryButtons[i] == null) continue;
                 var fx = categoryButtons[i].GetComponent<UIKitButtonFX>();
-                if (fx == null) continue;
-                bool active = Categories[i] == _activeCategory;
-                fx.SetColors(
-                    active ? UIKitPalette.Umbra : UIKitPalette.Basalt,
-                    UIKitPalette.Stone,
-                    active ? UIKitPalette.Champagne : UIKitPalette.HairlineBronze,
-                    UIKitPalette.ChampagneWarm,
-                    active ? UIKitPalette.ChampagneBright : UIKitPalette.Sand,
-                    UIKitPalette.Ivory
-                );
+                if (fx != null) fx.SetSelected(Categories[i] == _activeCategory);
             }
 
             var sel = GetSelectedItem();
 
-            for (int i = 0; i < 20; i++)
+            for (int i = 0; i < slotButtons.Count; i++)
             {
                 bool hasItem = i < _filtered.Count;
                 UIKitItemData item = hasItem ? _filtered[i] : null;
                 bool isSel = hasItem && _hasSelected && sel != null && item.id == sel.id;
 
-                if (i < slotButtons.Count && slotButtons[i] != null)
+                if (slotButtons[i] != null)
+                {
                     slotButtons[i].interactable = hasItem;
-                if (i < slotBorderImages.Count && slotBorderImages[i] != null)
-                    slotBorderImages[i].color = isSel
-                        ? UIKitPalette.ChampagneBright
-                        : (hasItem ? UIKitPalette.ForRarity(item.rarity) : UIKitPalette.HairlineBronze);
+                    var fx = slotButtons[i].GetComponent<UIKitButtonFX>();
+                    Color baseBorder = hasItem
+                        ? (item.rarity == "Sagrado"
+                            ? new Color(0.902f, 0.827f, 0.639f, 0.78f)
+                            : (item.rarity == "Nobre"
+                                ? new Color(0.784f, 0.635f, 0.353f, 0.68f)
+                                : new Color(0.651f, 0.525f, 0.314f, 0.55f)))
+                        : new Color(0.478f, 0.369f, 0.231f, 0.30f);
+                    if (fx != null)
+                    {
+                        if (hasItem)
+                        {
+                            Color stoneHover = new Color(0.184f, 0.149f, 0.114f, 1f);
+                            Color borderHover = new Color(0.784f, 0.635f, 0.353f, 0.82f);
+                            fx.SetColors(UIKitPalette.Stone, stoneHover, baseBorder, borderHover, UIKitPalette.Ivory, UIKitPalette.Ivory);
+                        }
+                        else
+                        {
+                            Color emptyBg = new Color(0.078f, 0.067f, 0.055f, 0.62f);
+                            fx.SetColors(emptyBg, emptyBg, baseBorder, baseBorder, UIKitPalette.SandMuted, UIKitPalette.SandMuted);
+                        }
+                        fx.SetSelected(isSel);
+                    }
+                    else if (i < slotBorderImages.Count && slotBorderImages[i] != null)
+                    {
+                        slotBorderImages[i].color = isSel ? new Color(0.847f, 0.753f, 0.541f, 1f) : baseBorder;
+                    }
+                }
                 if (i < slotIconImages.Count && slotIconImages[i] != null)
                 {
                     slotIconImages[i].enabled = hasItem && item.cachedSprite != null;
@@ -243,9 +258,16 @@ namespace MolimoByLulucaGameDev
                 if (i < slotQtyTexts.Count && slotQtyTexts[i] != null)
                 {
                     slotQtyTexts[i].text = hasItem && item.quantity > 1 ? item.quantity.ToString() : "";
+                    slotQtyTexts[i].color = UIKitPalette.Ivory;
                 }
                 if (i < slotEmptyDiamonds.Count && slotEmptyDiamonds[i] != null)
+                {
                     slotEmptyDiamonds[i].gameObject.SetActive(!hasItem);
+                }
+                if (i < slotEmptyMarkers.Count && slotEmptyMarkers[i] != null)
+                {
+                    slotEmptyMarkers[i].gameObject.SetActive(!hasItem);
+                }
             }
 
             if (sel != null)
@@ -262,13 +284,13 @@ namespace MolimoByLulucaGameDev
                 if (inspectorDescText != null) inspectorDescText.text = sel.description;
                 if (inspectorStatsText != null)
                 {
-                    System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                    _statsSb.Clear();
                     if (sel.stats != null)
                     {
                         for (int i = 0; i < sel.stats.Count; i++)
-                            sb.AppendLine($"{sel.stats[i].label}:   <color=#EFE3C8>{sel.stats[i].value}</color>");
+                            _statsSb.Append(sel.stats[i].label).Append(":   <color=#EFE3C8>").Append(sel.stats[i].value).AppendLine("</color>");
                     }
-                    inspectorStatsText.text = sb.ToString();
+                    inspectorStatsText.text = _statsSb.ToString();
                 }
                 if (primaryActionLabel != null)
                     primaryActionLabel.text = sel.category == "Consumíveis" ? "Usar Item" : "Equipar";

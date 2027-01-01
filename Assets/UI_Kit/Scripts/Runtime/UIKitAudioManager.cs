@@ -4,35 +4,14 @@ using UnityEngine;
 namespace MolimoByLulucaGameDev
 {
     /// <summary>
-    /// Gestor de Áudio do Sound Kit MOLIMO.
-    /// Liga os eventos de hover, click, confirmar, cancelar, abrir e fechar janelas.
+    /// Gestor de estado e misturador de definições de áudio MOLIMO (Unity 6.5 URP).
+    /// Mantém os níveis de volume e silenciamento sincronizados com Definições -> Áudio.
+    /// A reprodução de efeitos sonoros foi removida conforme solicitado.
     /// </summary>
     [DisallowMultipleComponent]
     public class UIKitAudioManager : MonoBehaviour
     {
         public static UIKitAudioManager Instance { get; private set; }
-
-        [Header("3 Núcleos Oficiais (48kHz / 24-bit)")]
-        public AudioClip uiSelect;
-        public AudioClip uiEnter;
-        public AudioClip uiExit;
-
-        [Header("Clipes Estendidos (Sound Kit)")]
-        public AudioClip buttonHover;
-        public AudioClip buttonClick;
-        public AudioClip buttonDisabled;
-        public AudioClip windowOpen;
-        public AudioClip windowClose;
-        public AudioClip tabSwitch;
-        public AudioClip itemEquip;
-        public AudioClip shopPurchase;
-        public AudioClip shopPurchaseFailed;
-        public AudioClip shopSell;
-        public AudioClip mapOpen;
-        public AudioClip mapClose;
-        public AudioClip mapRegionSelect;
-        public AudioClip healthRestored;
-        public AudioClip healthLow;
 
         [Header("Misturador UI")]
         [Range(0f, 1f)] public float masterVolume = 0.85f;
@@ -44,9 +23,6 @@ namespace MolimoByLulucaGameDev
 
         public event Action OnMixerChanged;
 
-        private AudioSource _source;
-        private float _lastHoverTime;
-
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -57,14 +33,6 @@ namespace MolimoByLulucaGameDev
             Instance = this;
             if (dontDestroyOnLoad && transform.parent == null)
                 DontDestroyOnLoad(gameObject);
-
-            _source = GetComponent<AudioSource>();
-            if (_source == null)
-            {
-                _source = gameObject.AddComponent<AudioSource>();
-                _source.playOnAwake = false;
-                _source.spatialBlend = 0f;
-            }
         }
 
         private void OnDestroy()
@@ -101,20 +69,7 @@ namespace MolimoByLulucaGameDev
 
         public void Play(UIKitSoundId soundId)
         {
-            if (muted || _source == null) return;
-
-            if (soundId == UIKitSoundId.Hover)
-            {
-                if (Time.unscaledTime - _lastHoverTime < 0.045f) return;
-                _lastHoverTime = Time.unscaledTime;
-            }
-
-            AudioClip clip = ResolveClip(soundId);
-            if (clip == null) return;
-
-            float vol = Mathf.Clamp01(masterVolume * uiVolume);
-            if (soundId == UIKitSoundId.Hover) vol *= 0.45f;
-            _source.PlayOneShot(clip, vol);
+            // Som desativado; apenas definições de volume/silêncio permanecem ativas.
         }
 
         public void PlaySelect()      => Play(UIKitSoundId.Select);
@@ -124,32 +79,6 @@ namespace MolimoByLulucaGameDev
         public void PlayClick()       => Play(UIKitSoundId.Click);
         public void PlayWindowOpen()  => Play(UIKitSoundId.WindowOpen);
         public void PlayWindowClose() => Play(UIKitSoundId.WindowClose);
-
-        public AudioClip ResolveClip(UIKitSoundId id)
-        {
-            switch (id)
-            {
-                case UIKitSoundId.Select:          return uiSelect;
-                case UIKitSoundId.Enter:           return uiEnter;
-                case UIKitSoundId.Exit:            return uiExit;
-                case UIKitSoundId.Hover:           return buttonHover != null ? buttonHover : uiSelect;
-                case UIKitSoundId.Click:           return buttonClick != null ? buttonClick : uiEnter;
-                case UIKitSoundId.Disabled:        return buttonDisabled != null ? buttonDisabled : uiExit;
-                case UIKitSoundId.WindowOpen:      return windowOpen != null ? windowOpen : uiEnter;
-                case UIKitSoundId.WindowClose:     return windowClose != null ? windowClose : uiExit;
-                case UIKitSoundId.TabSwitch:       return tabSwitch != null ? tabSwitch : uiSelect;
-                case UIKitSoundId.Equip:           return itemEquip != null ? itemEquip : uiEnter;
-                case UIKitSoundId.Purchase:        return shopPurchase != null ? shopPurchase : uiEnter;
-                case UIKitSoundId.PurchaseFailed:  return shopPurchaseFailed != null ? shopPurchaseFailed : uiExit;
-                case UIKitSoundId.Sell:            return shopSell != null ? shopSell : uiEnter;
-                case UIKitSoundId.MapOpen:         return mapOpen != null ? mapOpen : uiEnter;
-                case UIKitSoundId.MapClose:        return mapClose != null ? mapClose : uiExit;
-                case UIKitSoundId.MapRegionSelect: return mapRegionSelect != null ? mapRegionSelect : uiSelect;
-                case UIKitSoundId.HealthRestored:  return healthRestored != null ? healthRestored : uiEnter;
-                case UIKitSoundId.HealthLow:       return healthLow != null ? healthLow : uiExit;
-                default:                           return uiSelect;
-            }
-        }
 
         public static void PlaySafe(UIKitSoundId id)
         {

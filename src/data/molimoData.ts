@@ -10,7 +10,6 @@ export type SectionView =
   | 'CUTSCENE'
   | 'HUD'
   | 'WORLD_MAP'
-  | 'SOUND_KIT'
   | 'INVENTORY'
   | 'EQUIPMENT'
   | 'SHOP'
@@ -24,7 +23,6 @@ export const SECTION_LABELS: Record<SectionView, string> = {
   CUTSCENE: 'Cutscene System',
   HUD: 'HUD',
   WORLD_MAP: 'Mapa',
-  SOUND_KIT: 'Sound Kit',
   INVENTORY: 'Inventário',
   EQUIPMENT: 'Equipamento',
   SHOP: 'Loja',

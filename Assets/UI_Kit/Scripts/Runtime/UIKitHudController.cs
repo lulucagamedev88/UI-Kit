@@ -5,11 +5,10 @@ using UnityEngine.UI;
 namespace MolimoByLulucaGameDev
 {
     /// <summary>
-    /// 04. HUD In-Game (Kim).
+    /// 04. HUD In-Game (Kim) — estilo Hyper Light Drifter outline-free.
     /// 4 segmentos de Vida Rubi com rastro retardado + lerp suave,
-    /// 3 micro-blocos de Stamina Champanhe com lerp e auto-recuperação,
-    /// 3 micro-blocos de XP Ouro com lerp e auto-recuperação,
-    /// indicador dinâmico ESTÁVEL / CRÍTICO (≤ 25 PV).
+    /// 3 micro-blocos de Stamina Champanhe e 3 de XP Ouro com auto-recuperação.
+    /// Otimizado: zero rebuilds de TMP quando o estado ESTÁVEL/CRÍTICO não muda.
     /// </summary>
     public class UIKitHudController : MonoBehaviour
     {
@@ -54,6 +53,8 @@ namespace MolimoByLulucaGameDev
         private float _displayXp;
         private float _recoverTimer;
         private float _lastTargetHp;
+        private bool _hasCriticalCache;
+        private bool _lastCritical;
 
         private void Start()
         {
@@ -83,7 +84,7 @@ namespace MolimoByLulucaGameDev
                 autoRecoverToggle.onValueChanged.AddListener(v => autoRecover = v);
             }
 
-            ApplyVisuals();
+            ApplyVisuals(force: true);
         }
 
         private void OnDestroy()
@@ -104,9 +105,9 @@ namespace MolimoByLulucaGameDev
 
         private void Update()
         {
+            if (UIKitSession.Instance != null && UIKitSession.Instance.IsGameplayPaused) return;
             float dt = Time.unscaledDeltaTime;
 
-            // Detecta dano para atrasar o rastro rubi escuro
             if (targetHp < _lastTargetHp)
             {
                 _trailDelayTimer = trailDelaySeconds;
@@ -125,7 +126,6 @@ namespace MolimoByLulucaGameDev
                     _trailTargetHp = targetHp;
             }
 
-            // Auto-recuperação contínua de Stamina e XP (como no Preview)
             if (autoRecover && (targetStamina < 100f || targetXp < 100f))
             {
                 _recoverTimer += dt;
@@ -142,94 +142,119 @@ namespace MolimoByLulucaGameDev
                 }
             }
 
-            // Lerp exponencial suave e independente de FPS
-            _displayHp = Mathf.Lerp(_displayHp, targetHp, 1f - Mathf.Exp(-hpLerpSpeed * dt));
-            _trailHp = Mathf.Lerp(_trailHp, _trailTargetHp, 1f - Mathf.Exp(-trailLerpSpeed * dt));
-            _displayStamina = Mathf.Lerp(_displayStamina, targetStamina, 1f - Mathf.Exp(-staminaLerpSpeed * dt));
-            _displayXp = Mathf.Lerp(_displayXp, targetXp, 1f - Mathf.Exp(-xpLerpSpeed * dt));
+            bool dirty = false;
+            float nextHp = Mathf.Lerp(_displayHp, targetHp, 1f - Mathf.Exp(-hpLerpSpeed * dt));
+            if (Mathf.Abs(nextHp - targetHp) < 0.02f) nextHp = targetHp;
+            if (Mathf.Abs(nextHp - _displayHp) > 0.001f) { _displayHp = nextHp; dirty = true; }
 
-            ApplyVisuals();
+            float nextTrail = Mathf.Lerp(_trailHp, _trailTargetHp, 1f - Mathf.Exp(-trailLerpSpeed * dt));
+            if (Mathf.Abs(nextTrail - _trailTargetHp) < 0.02f) nextTrail = _trailTargetHp;
+            if (Mathf.Abs(nextTrail - _trailHp) > 0.001f) { _trailHp = nextTrail; dirty = true; }
+
+            float nextStam = Mathf.Lerp(_displayStamina, targetStamina, 1f - Mathf.Exp(-staminaLerpSpeed * dt));
+            if (Mathf.Abs(nextStam - targetStamina) < 0.02f) nextStam = targetStamina;
+            if (Mathf.Abs(nextStam - _displayStamina) > 0.001f) { _displayStamina = nextStam; dirty = true; }
+
+            float nextXp = Mathf.Lerp(_displayXp, targetXp, 1f - Mathf.Exp(-xpLerpSpeed * dt));
+            if (Mathf.Abs(nextXp - targetXp) < 0.02f) nextXp = targetXp;
+            if (Mathf.Abs(nextXp - _displayXp) > 0.001f) { _displayXp = nextXp; dirty = true; }
+
+            if (dirty || !_hasCriticalCache || (targetHp <= 25f) != _lastCritical)
+                ApplyVisuals(force: false);
         }
 
-        private void ApplyVisuals()
+        private void ApplyVisuals(bool force)
         {
             bool critical = targetHp <= 25f;
 
-            if (statusText != null)
+            if (force || !_hasCriticalCache || critical != _lastCritical)
             {
-                statusText.text = critical ? "CRÍTICO" : "ESTÁVEL";
-                statusText.color = critical ? UIKitPalette.RubyHighlight : UIKitPalette.Champagne;
-            }
-            if (playerNameText != null)
-                playerNameText.color = critical ? UIKitPalette.RubyHighlight : UIKitPalette.Ivory;
+                _hasCriticalCache = true;
+                _lastCritical = critical;
+                if (statusText != null)
+                {
+                    statusText.text = critical ? "CRÍTICO" : "ESTÁVEL";
+                    statusText.color = critical ? UIKitPalette.RubyHighlight : UIKitPalette.Champagne;
+                }
+                if (playerNameText != null)
+                    playerNameText.color = critical ? UIKitPalette.RubyHighlight : UIKitPalette.Ivory;
 
-            // 4 segmentos de Vida (cada um = 25)
-            Color hpColor = critical ? UIKitPalette.RubyHighlight : UIKitPalette.Ruby;
+                Color hpCol = critical ? UIKitPalette.RubyHighlight : UIKitPalette.Ruby;
+                for (int i = 0; i < hpSegments.Length; i++)
+                {
+                    if (hpSegments[i] != null) hpSegments[i].color = hpCol;
+                }
+            }
+
             for (int i = 0; i < hpSegments.Length; i++)
             {
                 float segMin = i * 25f;
                 float hpFill = Mathf.Clamp01((_displayHp - segMin) / 25f);
                 float trailFill = Mathf.Clamp01((_trailHp - segMin) / 25f);
-                if (hpSegments[i] != null)
-                {
+                if (hpSegments[i] != null && (force || Mathf.Abs(hpSegments[i].fillAmount - hpFill) > 0.0005f))
                     hpSegments[i].fillAmount = hpFill;
-                    hpSegments[i].color = hpColor;
-                }
-                if (i < hpTrailSegments.Length && hpTrailSegments[i] != null)
-                {
+                if (i < hpTrailSegments.Length && hpTrailSegments[i] != null && (force || Mathf.Abs(hpTrailSegments[i].fillAmount - trailFill) > 0.0005f))
                     hpTrailSegments[i].fillAmount = trailFill;
-                    hpTrailSegments[i].color = UIKitPalette.RubyTrail;
-                }
             }
 
-            // 3 micro-blocos de Stamina e 3 micro-blocos de XP
             float segSpan = 100f / 3f;
             for (int i = 0; i < staminaSegments.Length; i++)
             {
                 float segMin = i * segSpan;
-                if (staminaSegments[i] != null)
-                {
-                    staminaSegments[i].fillAmount = Mathf.Clamp01((_displayStamina - segMin) / segSpan);
-                    staminaSegments[i].color = UIKitPalette.ChampagneStam;
-                }
+                float fill = Mathf.Clamp01((_displayStamina - segMin) / segSpan);
+                if (staminaSegments[i] != null && (force || Mathf.Abs(staminaSegments[i].fillAmount - fill) > 0.0005f))
+                    staminaSegments[i].fillAmount = fill;
             }
             for (int i = 0; i < xpSegments.Length; i++)
             {
                 float segMin = i * segSpan;
-                if (xpSegments[i] != null)
-                {
-                    xpSegments[i].fillAmount = Mathf.Clamp01((_displayXp - segMin) / segSpan);
-                    xpSegments[i].color = UIKitPalette.Gold;
-                }
+                float fill = Mathf.Clamp01((_displayXp - segMin) / segSpan);
+                if (xpSegments[i] != null && (force || Mathf.Abs(xpSegments[i].fillAmount - fill) > 0.0005f))
+                    xpSegments[i].fillAmount = fill;
             }
         }
 
         public void ApplyDamage(float amount)
         {
             targetHp = Mathf.Clamp(targetHp - amount, 0f, 100f);
-            UIKitAudioManager.PlaySafe(targetHp <= 25f ? UIKitSoundId.HealthLow : UIKitSoundId.Select);
-            if (UIKitSession.Instance != null) UIKitSession.Instance.playerHp = targetHp;
+            if (targetHp <= 25f) UIKitAudioManager.PlaySafe(UIKitSoundId.HealthLow);
+            if (UIKitSession.Instance != null)
+            {
+                UIKitSession.Instance.playerHp = targetHp;
+                UIKitSession.Instance.MarkSessionDirty();
+            }
         }
 
         public void ApplyHeal(float amount)
         {
             targetHp = Mathf.Clamp(targetHp + amount, 0f, 100f);
             UIKitAudioManager.PlaySafe(UIKitSoundId.HealthRestored);
-            if (UIKitSession.Instance != null) UIKitSession.Instance.playerHp = targetHp;
+            if (UIKitSession.Instance != null)
+            {
+                UIKitSession.Instance.playerHp = targetHp;
+                UIKitSession.Instance.MarkSessionDirty();
+            }
         }
 
         public void SpendStamina(float amount)
         {
             targetStamina = Mathf.Clamp(targetStamina - amount, 0f, 100f);
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Select);
-            if (UIKitSession.Instance != null) UIKitSession.Instance.playerStamina = targetStamina;
+            if (targetStamina <= 20f) UIKitAudioManager.PlaySafe(UIKitSoundId.StaminaLow);
+            if (UIKitSession.Instance != null)
+            {
+                UIKitSession.Instance.playerStamina = targetStamina;
+                UIKitSession.Instance.MarkSessionDirty();
+            }
         }
 
         public void AddXp(float amount)
         {
             targetXp = Mathf.Clamp(targetXp + amount, 0f, 100f);
-            UIKitAudioManager.PlaySafe(UIKitSoundId.Enter);
-            if (UIKitSession.Instance != null) UIKitSession.Instance.playerXp = targetXp;
+            if (UIKitSession.Instance != null)
+            {
+                UIKitSession.Instance.playerXp = targetXp;
+                UIKitSession.Instance.MarkSessionDirty();
+            }
         }
     }
 }

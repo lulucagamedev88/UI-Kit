@@ -237,8 +237,6 @@ button.slot-box::before,
 .vkb-key.gp-focused:not(:disabled),
 .map-region-btn:hover:not(:disabled),
 .map-region-btn.gp-focused:not(:disabled),
-button.slot-box:hover:not(:disabled),
-button.slot-box.gp-focused:not(:disabled),
 .shop-row-btn:hover:not(:disabled),
 .shop-row-btn.gp-focused:not(:disabled),
 .swatch-btn:hover:not(:disabled),
@@ -273,8 +271,6 @@ button.slot-box.gp-focused:not(:disabled),
 .vkb-key.gp-focused:not(:disabled)::before,
 .map-region-btn:hover:not(:disabled)::before,
 .map-region-btn.gp-focused:not(:disabled)::before,
-button.slot-box:hover:not(:disabled)::before,
-button.slot-box.gp-focused:not(:disabled)::before,
 .shop-row-btn:hover:not(:disabled)::before,
 .shop-row-btn.gp-focused:not(:disabled)::before,
 .swatch-btn:hover:not(:disabled)::before,
@@ -333,7 +329,6 @@ button.slot-box.gp-pressed:not(:disabled),
 .save-slot-btn:hover:not(:disabled),
 .save-slot-btn.gp-focused:not(:disabled),
 .map-region-btn.selected,
-button.slot-box.selected,
 .shop-row-btn.selected,
 .swatch-btn.selected,
 .checklist-row-btn.selected,
@@ -1662,12 +1657,131 @@ button.slot-box {
   border: none;
 }
 
+button.slot-box:hover:not(:disabled),
+button.slot-box.gp-focused:not(:disabled) {
+  background: rgba(200, 162, 90, 0.78);
+  filter: none;
+}
+
+button.slot-box:hover:not(:disabled)::before,
+button.slot-box.gp-focused:not(:disabled)::before {
+  background: #2f261d;
+}
+
+button.slot-box.selected {
+  --btn-bg: #362d22;
+  --btn-bg-hover: #362d22;
+  --btn-border: #c8a25a;
+  --btn-border-hover: #d8b976;
+  --btn-fg: #efe3c8;
+  color: #efe3c8;
+  filter: none;
+}
+
+button.slot-box.selected:hover:not(:disabled)::before,
+button.slot-box.selected.gp-focused:not(:disabled)::before {
+  background: #362d22;
+}
+
 button.slot-box.nobre:not(.selected) {
   --btn-border: rgba(200, 162, 90, 0.72);
 }
 
 button.slot-box.sagrado:not(.selected) {
   --btn-border: rgba(230, 211, 163, 0.85);
+}
+
+/* Square Inventory slots matching the "Validar" chamfer silhouette, toned to Pedra Ancestral (#282119) */
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 78px));
+  gap: 8px;
+  justify-content: start;
+}
+
+.slot-box.inv-square {
+  --btn-bg: #282119;
+  --btn-bg-hover: #282119;
+  --btn-border: rgba(166, 134, 80, 0.55);
+  --btn-border-hover: rgba(200, 162, 90, 0.82);
+  --btn-fg: #efe3c8;
+
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  border: none;
+  background: var(--btn-border);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+
+.slot-box.inv-square::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -2;
+  background: var(--btn-bg);
+  clip-path: polygon(6.5px 0, 100% 0, 100% calc(100% - 6.5px), calc(100% - 6.5px) 100%, 0 100%, 0 6.5px);
+  transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button.slot-box.inv-square:hover:not(:disabled),
+button.slot-box.inv-square.gp-focused:not(:disabled) {
+  background: rgba(200, 162, 90, 0.82);
+  filter: none;
+}
+
+button.slot-box.inv-square:hover:not(:disabled)::before,
+button.slot-box.inv-square.gp-focused:not(:disabled)::before {
+  background: #2f261d;
+}
+
+button.slot-box.inv-square.selected {
+  --btn-bg: #362d22;
+  --btn-bg-hover: #362d22;
+  --btn-border: #d8c08a;
+  filter: none;
+}
+
+button.slot-box.inv-square.selected:hover:not(:disabled),
+button.slot-box.inv-square.selected.gp-focused:not(:disabled) {
+  background: #e6d3a3;
+  filter: none;
+}
+
+button.slot-box.inv-square.selected:hover:not(:disabled)::before,
+button.slot-box.inv-square.selected.gp-focused:not(:disabled)::before {
+  background: #362d22;
+}
+
+button.slot-box.inv-square.nobre:not(.selected) {
+  --btn-border: rgba(200, 162, 90, 0.68);
+}
+
+button.slot-box.inv-square.sagrado:not(.selected) {
+  --btn-border: rgba(230, 211, 163, 0.78);
+}
+
+.slot-box.inv-square.empty {
+  --btn-bg: rgba(20, 17, 14, 0.62);
+  --btn-border: rgba(122, 94, 59, 0.3);
+}
+
+.slot-box.inv-square .slot-qty {
+  color: #efe3c8;
+  font-weight: 700;
+  bottom: 3px;
+  right: 7px;
+  text-shadow: 0 1px 2px rgba(7, 5, 4, 0.9);
+}
+
+button.slot-box.inv-square.selected .slot-qty {
+  color: #efe3c8;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(7, 5, 4, 0.95);
 }
 
 .slot-qty {
@@ -1681,7 +1795,7 @@ button.slot-box.sagrado:not(.selected) {
 }
 
 button.slot-box.selected .slot-qty {
-  color: #0d0b09;
+  color: #efe3c8;
 }
 
 /* Shop Row Buttons */
@@ -1903,9 +2017,30 @@ button.slot-box.selected .slot-qty {
   }
 }
 
+.hld-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 216px;
+  gap: 12px;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.hld-map-layout.fill {
+  flex: 1;
+}
+
+.hld-map-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  min-height: 0;
+}
+
 .hld-map-viewport {
   position: relative;
-  height: 294px;
+  flex: 1;
+  min-height: 360px;
   background: radial-gradient(circle at 50% 48%, rgba(28, 22, 16, 0.92) 0%, #090705 76%);
   overflow: hidden;
   cursor: grab;
@@ -2025,10 +2160,11 @@ button.slot-box.selected .slot-qty {
 .hld-map-inspector {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-left: 14px;
+  gap: 8px;
+  padding: 2px 0 2px 12px;
   border-left: 1px solid rgba(122, 94, 59, 0.25);
   text-align: left;
+  min-height: 0;
 }
 
 /* ── XBOX GAMEPAD FOCUS RING (HLD GEOMETRIC RETICLE) & PROMPT BAR ──────────── */

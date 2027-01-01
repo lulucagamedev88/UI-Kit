@@ -7,15 +7,16 @@ namespace MolimoByLulucaGameDev
 {
     /// <summary>
     /// Estado global partilhado entre todas as cenas/janelas do MOLIMO UI_Kit:
-    /// Save Slots (01..04), Definições, Vida/Stamina/XP de Kim, Aurum, Sacola e Loja.
+    /// Save Slots (01..04), Definições, Créditos editáveis, Vida/Stamina/XP de Kim, Aurum, Sacola e Loja.
     /// </summary>
     [DisallowMultipleComponent]
     public class UIKitSession : MonoBehaviour
     {
         public static UIKitSession Instance { get; private set; }
 
-        private const string PrefsSlotsKey = "molimo_uikit_save_slots_v1";
-        private const string PrefsSettingsKey = "molimo_uikit_settings_v1";
+        private const string PrefsSlotsKey = "molimo_uikit_save_slots_v2";
+        private const string PrefsSettingsKey = "molimo_uikit_settings_v2";
+        private const string PrefsCreditsKey = "molimo_uikit_credits_v2";
 
         [Header("Referências")]
         public UIKitAssetCatalog catalog;
@@ -30,7 +31,6 @@ namespace MolimoByLulucaGameDev
         public string inventorySceneName = "UIKit_Inventory";
         public string equipmentSceneName = "UIKit_Equipment";
         public string shopSceneName = "UIKit_Shop";
-        public string soundKitSceneName = "UIKit_SoundKit";
 
         [Header("Estado de Sessão")]
         public int activeSlotId = 1;
@@ -39,9 +39,14 @@ namespace MolimoByLulucaGameDev
         public float playerStamina = 62f;
         public float playerXp = 65f;
         public int aurumBalance = 1450;
+        public bool hasUnsavedChanges;
+
+        public bool IsGameplayPaused { get; set; }
+        public bool IsExternalModalOpen { get; set; }
 
         public List<UIKitSaveSlotData> saveSlots = new List<UIKitSaveSlotData>();
         public UIKitSettingsData settings = new UIKitSettingsData();
+        public UIKitCreditsData credits = new UIKitCreditsData();
         public List<UIKitItemData> inventoryItems = new List<UIKitItemData>();
         public List<UIKitBagItemData> bagItems = new List<UIKitBagItemData>();
         public List<UIKitItemData> shopStock = new List<UIKitItemData>();
@@ -59,6 +64,16 @@ namespace MolimoByLulucaGameDev
         {
             if (Instance != null && Instance != this)
             {
+                if (Instance.catalog == null)
+                {
+                    var incoming = catalog != null ? catalog : GetComponent<UIKitAssetCatalog>();
+                    if (incoming != null)
+                    {
+                        Instance.catalog = incoming;
+                        Instance._dataInitialized = false;
+                        Instance.EnsureDatabaseLoaded();
+                    }
+                }
                 Destroy(gameObject);
                 return;
             }
@@ -69,21 +84,47 @@ namespace MolimoByLulucaGameDev
             if (catalog == null)
                 catalog = GetComponent<UIKitAssetCatalog>();
 
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            EnsureEventSystemActions();
+
             LoadSettings();
+            LoadCredits();
             LoadSaveSlots();
             EnsureDatabaseLoaded();
+            UIKitFontManager.ApplyCatalogFontsToScene(catalog);
+            ApplyDisplaySettings(false);
             ApplyAudioSettings();
         }
 
         private void OnDestroy()
         {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
             if (Instance == this)
                 Instance = null;
         }
 
-        public void EnsureDatabaseLoaded()
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (_dataInitialized || catalog == null) return;
+            IsGameplayPaused = false;
+            IsExternalModalOpen = false;
+            if (Time.timeScale <= 0f) Time.timeScale = 1f;
+            EnsureEventSystemActions();
+            UIKitFontManager.ApplyCatalogFontsToScene(catalog);
+        }
+
+        private static void EnsureEventSystemActions()
+        {
+            var modules = FindObjectsByType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(FindObjectsSortMode.None);
+            for (int i = 0; i < modules.Length; i++)
+            {
+                if (modules[i] != null && (modules[i].actionsAsset == null || modules[i].point == null))
+                    modules[i].AssignDefaultActions();
+            }
+        }
+
+        public void EnsureDatabaseLoaded(bool forceReload = false)
+        {
+            if ((!forceReload && _dataInitialized) || catalog == null) return;
 
             var itemsDb = catalog.LoadItems();
             var shopDb = catalog.LoadShop();
@@ -124,6 +165,11 @@ namespace MolimoByLulucaGameDev
             _dataInitialized = true;
         }
 
+        public void NotifySessionChanged()
+        {
+            OnSessionChanged?.Invoke();
+        }
+
         public UIKitItemData FindItemById(string id)
         {
             for (int i = 0; i < inventoryItems.Count; i++)
@@ -133,11 +179,42 @@ namespace MolimoByLulucaGameDev
             return null;
         }
 
+        public void MarkSessionDirty()
+        {
+            hasUnsavedChanges = true;
+        }
+
+        public void RestartCurrentGameplaySession()
+        {
+            playerHp = 78f;
+            playerStamina = 62f;
+            playerXp = 65f;
+            hasUnsavedChanges = false;
+            IsGameplayPaused = false;
+            IsExternalModalOpen = false;
+            Time.timeScale = 1f;
+            EnsureDatabaseLoaded(forceReload: true);
+            OnSessionChanged?.Invoke();
+
+            string currentScene = SceneManager.GetActiveScene().name;
+            LoadSceneIfAvailable(string.IsNullOrEmpty(currentScene) ? hudSceneName : currentScene);
+        }
+
+        public void SetEquippedItem(string slotName, string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return;
+            if (slotName == "Escudo Ancestral") equippedShieldId = itemId;
+            else if (slotName == "Arma Principal") equippedWeaponId = itemId;
+            hasUnsavedChanges = true;
+            OnSessionChanged?.Invoke();
+        }
+
         public void SetPlayerStats(float hp, float stamina, float xp)
         {
             playerHp = Mathf.Clamp(hp, 0f, 100f);
             playerStamina = Mathf.Clamp(stamina, 0f, 100f);
             playerXp = Mathf.Clamp(xp, 0f, 100f);
+            hasUnsavedChanges = true;
             OnSessionChanged?.Invoke();
         }
 
@@ -176,6 +253,7 @@ namespace MolimoByLulucaGameDev
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.HealthRestored);
             message = "Kit Base de Saúde aplicado: +35 PV restaurados em estado crítico.";
+            hasUnsavedChanges = true;
             OnStatusMessage?.Invoke(message);
             OnSessionChanged?.Invoke();
             return true;
@@ -218,6 +296,7 @@ namespace MolimoByLulucaGameDev
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.Purchase);
             message = $"Adquirido: {item.name} (-{item.price} Aurum) · Guardado na Sacola";
+            hasUnsavedChanges = true;
             OnStatusMessage?.Invoke(message);
             OnSessionChanged?.Invoke();
             return true;
@@ -241,6 +320,7 @@ namespace MolimoByLulucaGameDev
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.Sell);
             message = $"Vendido: {item.name} (+{sellPrice} Aurum)";
+            hasUnsavedChanges = true;
             OnStatusMessage?.Invoke(message);
             OnSessionChanged?.Invoke();
             return true;
@@ -263,6 +343,7 @@ namespace MolimoByLulucaGameDev
                 slot.lastSavedIso = DateTime.UtcNow.ToString("o");
             }
             PersistSaveSlots();
+            hasUnsavedChanges = false;
             OnStatusMessage?.Invoke($"Save gravado em Slot 0{activeSlotId} ({activePlayerName})");
             OnSessionChanged?.Invoke();
         }
@@ -288,9 +369,16 @@ namespace MolimoByLulucaGameDev
             OnSessionChanged?.Invoke();
         }
 
-        public void SaveSettings()
+        public void SaveCredits()
+        {
+            PlayerPrefs.SetString(PrefsCreditsKey, JsonUtility.ToJson(credits));
+            PlayerPrefs.Save();
+        }
+
+        public void SaveSettings(bool applyScreen = false)
         {
             ApplyAudioSettings();
+            ApplyDisplaySettings(applyScreen);
             PlayerPrefs.SetString(PrefsSettingsKey, JsonUtility.ToJson(settings));
             PlayerPrefs.Save();
             OnSessionChanged?.Invoke();
@@ -299,7 +387,7 @@ namespace MolimoByLulucaGameDev
         public void ResetSettings()
         {
             settings = new UIKitSettingsData();
-            SaveSettings();
+            SaveSettings(true);
         }
 
         public void ApplyAudioSettings()
@@ -312,6 +400,26 @@ namespace MolimoByLulucaGameDev
                     settings.muted
                 );
             }
+        }
+
+        public void ApplyDisplaySettings(bool changeResolution)
+        {
+            QualitySettings.vSyncCount = settings.vSync ? 1 : 0;
+#if !UNITY_EDITOR
+            if (changeResolution && !string.IsNullOrEmpty(settings.resolution))
+            {
+                var parts = settings.resolution.Split('x');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h))
+                {
+                    var mode = settings.displayMode == "Windowed"
+                        ? FullScreenMode.Windowed
+                        : settings.displayMode == "Borderless"
+                            ? FullScreenMode.FullScreenWindow
+                            : FullScreenMode.ExclusiveFullScreen;
+                    Screen.SetResolution(w, h, mode);
+                }
+            }
+#endif
         }
 
         private void LoadSaveSlots()
@@ -352,11 +460,41 @@ namespace MolimoByLulucaGameDev
             settings = new UIKitSettingsData();
         }
 
+        private void LoadCredits()
+        {
+            string raw = PlayerPrefs.GetString(PrefsCreditsKey, "");
+            if (!string.IsNullOrEmpty(raw))
+            {
+                var parsed = JsonUtility.FromJson<UIKitCreditsData>(raw);
+                if (parsed != null)
+                {
+                    credits = parsed;
+                    return;
+                }
+            }
+            credits = new UIKitCreditsData();
+        }
+
         public void LoadSceneIfAvailable(string sceneName)
         {
             if (string.IsNullOrEmpty(sceneName)) return;
             if (Application.CanStreamedLevelBeLoaded(sceneName))
+            {
                 SceneManager.LoadScene(sceneName);
+                return;
+            }
+#if UNITY_EDITOR
+            string scenePath = $"Assets/UI_Kit/Scenes/{sceneName}.unity";
+            if (System.IO.File.Exists(scenePath))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
+                    scenePath,
+                    new LoadSceneParameters(LoadSceneMode.Single)
+                );
+                return;
+            }
+#endif
+            Debug.LogWarning($"[MOLIMO UI_Kit] Cena '{sceneName}' não está registada em Build Settings. Execute 'Molimo > Register UI_Kit Scenes in Build Settings'.");
         }
     }
 }

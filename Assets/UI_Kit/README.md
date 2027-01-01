@@ -5,28 +5,47 @@ Resolução de referência: **`1920×1080` (16:9)** · Canvas Scaler `Scale With
 Input System: **New Input System** (`Data/Molimo_UIKit.inputactions`)
 
 ## Estrutura da Pasta
-- `Art/` — Sprites PNG em pixel art (sem contornos pesados), fundo `desolate_solar_ruins_bg.png`, textura `veins_kingdom_tile.png` e imagens da Sacola/Carta/Kit de Saúde
-- `Audio/Core/` — 3 WAVs oficiais (`UI_Select.wav`, `UI_Enter.wav`, `UI_Exit.wav`)
-- `Audio/SoundKit/` — Coleção completa categorizada de SFX (Buttons, Menus, HUD, WorldMap, Inventory, Equipment, Shop, Navigation, LoadingScreen, TransitionCanvas)
+- `Art/Backgrounds/` — Fundo `desolate_solar_ruins_bg.png` (`Bilinear`, `Clamp`, PPU `100`)
+- `Art/Equipment/` — Imagens da Sacola, Carta e Kit de Saúde (`Bilinear`, `Clamp`, PPU `100`)
+- `Art/HUD/` — Ícones de HUD em pixel art + `ui_white_pixel.png` (para barras `Filled`)
+- `Art/Icons/` — Ícones de armas, escudos, relíquias e consumíveis (`Point`, `Uncompressed`, PPU `16`)
+- `Art/Map/` — Rosa dos ventos e marcadores cartográficos (`Point`, `Uncompressed`, PPU `16`)
+- `Art/Ornaments/` — Diagrama da Guardiã (`equip_guardian_diagram.png`)
+- `Art/UI/` — Sprites geométricos fiéis ao GameView: botões chanfrados 9-slice (`btn_chamfer_*`), abas chanfradas (`panel_tab_*`), rotas tracejadas (`route_dashed.png`), fundo radial do mapa (`map_radial_bg.png`), gradiente de backdrop (`backdrop_gradient.png`), grade sutil (`pixel_grid_tile.png`) e badge circular (`circle_badge.png`)
+- `Art/Veins/` — Textura decorativa opcional (`veins_kingdom_tile.png`, desativada por padrão nos módulos)
 - `Data/` — `items.json`, `shop.json`, `map_regions.json`, `cutscene_cues.json`, `palette.json`, `Molimo_UIKit.inputactions`
-- `Fonts/` — Guia de importação TMP (`FONTS_SETUP.md`: Cinzel, Plus Jakarta Sans, JetBrains Mono)
-- `Scripts/Runtime/` — Controladores C# de todas as 9 janelas + `UIKitAudioManager`, `UIKitButtonFX`, `UIKitWindowTransition`, `UIKitSession`, `UIKitPalette`, `UIKitModels`
-- `Scripts/Editor/UIKitBuilder.cs` — Builder automático que configura os sprites e gera todos os Prefabs & Scenes no Unity
+- `Fonts/` — Guia de importação TextMeshPro (`FONTS_SETUP.md`: Cinzel, Plus Jakarta Sans, JetBrains Mono)
+- `Prefabs/` — **9 Prefabs pré-gerados e prontos a usar** (`UIKit_CoreSystems.prefab` + 8 janelas `UIKit_*.prefab`)
+- `Scenes/` — **8 Scenes completas e abertas diretamente no Unity** (`UIKit_MainMenu.unity` até `UIKit_Shop.unity`), com Câmara, `UIKit_CoreSystems`, `EventSystem` (New Input System) e `Canvas` 1920×1080
+- `Scripts/Runtime/` — Controladores C# das 8 janelas + `UIKitAssetCatalog`, `UIKitAudioManager` (gestor de definições de áudio), `UIKitButtonFX`, `UIKitWindowTransition`, `UIKitSession`, `UIKitPalette`, `UIKitModels` (Assembly `Molimo.UIKit.Runtime`)
+- `Scripts/Editor/` — `UIKitBuilder.cs` + `UIKitAutoBuildSettings.cs` + `UIKitSpriteImportPostprocessor.cs` (Assembly `Molimo.UIKit.Editor`)
 
-## Como Usar no Unity 6.5 (URP)
-1. Copie a pasta `Assets/UI_Kit/` para o diretório `Assets/` do seu projeto Unity 6.5 URP.
-2. Garanta que os pacotes **Input System** e **uGUI / TextMeshPro (2.0+)** estão instalados e com **Active Input Handling = Input System Package (New)**.
-3. No menu superior do Unity, clique em: **`Molimo > Build UI_Kit (Prefabs & Scenes)`**.
-4. O Builder irá:
-   - Configurar todos os sprites de pixel art (`FilterMode.Point`, `Uncompressed`, sem mipmaps, PPU `16` para ícones/HUD/mapa e `100` para fundos/imagens JPG).
-   - Criar `Assets/UI_Kit/Prefabs/UIKit_CoreSystems.prefab` com todos os JSONs, Sprites e AudioClips ligados.
-   - Gerar os **9 Prefabs** e **9 Scenes** e adicioná-los ao **Build Settings**:
-     1. `UIKit_MainMenu` (`LULUCAGAMEDEV 2027`, Novo Jogo, Continuar, Definições, Créditos editáveis, Sair)
-     2. `UIKit_Registration` (`INSERIR NOME · SLOT 01`, `0/16`, QWERTY + `—` + `ENT`, `CONFIRMAR`/`APAGAR`/`CANCELAR` em Português)
+## Instalação no Unity 6.5 (URP)
+1. **Importar o pacote**:
+   - **Opção A (Recomendada):** `Assets > Import Package > Custom Package...` e selecione **`Assets/MOLIMO_UI_Kit_Unity65_URP.unitypackage`**.
+   - **Opção B (Pasta direta):** Copie a pasta `Assets/UI_Kit/` (incluindo os `.meta`) para dentro de `Assets/` do seu projeto Unity 6.5 URP.
+2. **Pré-requisitos do projeto**:
+   - Pacotes **Input System** e **uGUI / TextMeshPro** instalados.
+   - Em `Project Settings > Player > Other Settings > Active Input Handling`, selecione **`Input System Package (New)`**.
+   - Na primeira abertura de uma cena, se o Unity pedir **Import TMP Essentials**, clique em **Import**.
+   - *(Opcional)* Importe as fontes `.ttf` indicadas em `Fonts/FONTS_SETUP.md` para tipografia exata.
+3. **Abrir Cenas e Prefabs (já pré-gerados!)**:
+   - Abra diretamente qualquer cena em **`Assets/UI_Kit/Scenes/`** (ex.: `UIKit_MainMenu.unity`) ou arraste qualquer prefab de **`Assets/UI_Kit/Prefabs/`**.
+   - As 8 cenas são registadas automaticamente em **Build Settings** (`Molimo > Register UI_Kit Scenes in Build Settings`).
+   - Se quiser reconstruir ou regenerar tudo pelo Editor, execute **`Molimo > Build UI_Kit (Prefabs & Scenes)`**.
+   - As 8 janelas incluídas:
+     1. `UIKit_MainMenu` (`Novo Jogo`, `Continuar`, `Definições` interativas em 4 abas com definições de Áudio preservadas, `Créditos` editáveis persistentes, `Sair`, janela `Save Slots` com `Limpar Saves` no rodapé e rodapé `LULUCAGAMEDEV 2027`)
+     2. `UIKit_Registration` (`INSERIR NOME · SLOT 01`, `0 / 16`, QWERTY + `—` + `ENT`, `CONFIRMAR`/`APAGAR`/`CANCELAR`)
      3. `UIKit_Cutscene` (`Slot 01`, temporizador `1.8s / 12s`, legendas e `Saltar ›`)
-     4. `UIKit_HUD` (`KIM`, barras segmentadas de Vida Rubi com rastro retardado + lerp, Stamina Champanhe, XP Ouro e indicador `ESTÁVEL`/`CRÍTICO`)
-     5. `UIKit_WorldMap` (filtros, `Rotas [Y]`, nós `SEC-01..SEC-06`/`???`, zoom/pan suave, `Focar Região [A]`, `Alternar Estado [X]`)
-     6. `UIKit_Inventory` (`1.450 AURUM`, 6 abas, grelha `5×4`, inspetor e ações)
-     7. `UIKit_Equipment` (`KIM · GUARDIÃ`, Escudo Ancestral, Arma Principal, Sacola, stats, troca rápida `[X]`, modal da Carta)
-     8. `UIKit_Shop` (`LOJA · RELICÁRIO DO NÔMADE`, Comprar/Vender, cálculo de saldo após operação)
-     9. `UIKit_SoundKit` (`UI_Select`, `UI_Enter`, `UI_Exit` + Mixer UI)
+     4. `UIKit_HUD` (`KIM`, barras segmentadas de Vida Rubi com rastro retardado + lerp suave, Stamina Champanhe, XP Ouro e estado `ESTÁVEL`/`CRÍTICO`)
+     5. `UIKit_WorldMap` (área de navegação expandida `1760×920`, fundo radial + grade sutil, filtros, `Rotas [Y]`, linhas tracejadas rubi para setores bloqueados, zoom/pan suave, `Focar Região [A]`, `Alternar Estado [X]`)
+     6. `UIKit_Inventory` (`1.450 AURUM`, 6 abas, grelha `5×4` com células quadradas chanfradas em Pedra Ancestral `#282119`, inspetor tático e ações)
+     7. `UIKit_Equipment` (`KIM · GUARDIÃ`, Escudo Ancestral, Arma Principal, Sacola com grelha `4×2`, 4 cards de stats, troca rápida `[X]`, modal da Carta)
+     8. `UIKit_Shop` (`LOJA · RELICÁRIO DO NÔMADE`, Comprar/Vender, inversão `#DFCFA6/#0D0B09`, saldo após operação)
+
+## Menus Utilitários no Unity
+- **`Molimo > Build UI_Kit (Prefabs & Scenes)`** — Configura sprites e cria todos os 9 Prefabs (`UIKit_CoreSystems` + 8 janelas) e 8 Scenes.
+- **`Molimo > Configure UI_Kit Sprites`** — Reaplica padrões de textura (9-slice / Point / Bilinear / Repeat) para URP.
+- **`Molimo > Register UI_Kit Scenes in Build Settings`** — Regista todas as 8 cenas no Build Settings.
+- **`Molimo > Validate UI_Kit Integrity (Unity 6.5 URP)`** — Verifica JSONs, sprites de UI e caminhos de `items.json`.
+- **`Molimo > Export UI_Kit .unitypackage`** — Reexporta o pacote instalável diretamente do Editor.
