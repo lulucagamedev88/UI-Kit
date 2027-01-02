@@ -230,6 +230,8 @@ namespace MolimoByLulucaGameDev
             TogglePanel(saveSlotsPanel, next == SubState.SaveSlots, instant);
             TogglePanel(settingsPanel, next == SubState.Settings, instant);
             TogglePanel(creditsPanel, next == SubState.Credits, instant);
+            if (resolutionMetaText != null)
+                resolutionMetaText.gameObject.SetActive(next == SubState.Main);
             if (instant)
             {
                 if (quitModal != null) quitModal.Close(true);
@@ -318,15 +320,43 @@ namespace MolimoByLulucaGameDev
                     var slot = session.saveSlots[i];
                     if (slot.isOccupied) hasOccupied = true;
                     if (i < slotTitleTexts.Count && slotTitleTexts[i] != null)
-                        slotTitleTexts[i].text = slot.isOccupied
+                    {
+                        var st = slotTitleTexts[i];
+                        st.text = slot.isOccupied
                             ? $"SLOT 0{slot.slotId} · {slot.playerName}"
                             : $"SLOT 0{slot.slotId} · VAZIO";
+                        var srt = st.rectTransform;
+                        if (slot.isOccupied)
+                        {
+                            st.alignment = TextAlignmentOptions.Left;
+                            srt.anchorMin = new Vector2(0f, 0.5f);
+                            srt.anchorMax = new Vector2(0.76f, 1f);
+                            srt.pivot = new Vector2(0f, 0.5f);
+                            srt.offsetMin = new Vector2(28f, 2f);
+                            srt.offsetMax = new Vector2(-8f, -6f);
+                        }
+                        else
+                        {
+                            st.alignment = TextAlignmentOptions.Center;
+                            srt.anchorMin = Vector2.zero;
+                            srt.anchorMax = Vector2.one;
+                            srt.pivot = new Vector2(0.5f, 0.5f);
+                            srt.offsetMin = new Vector2(20f, 0f);
+                            srt.offsetMax = new Vector2(-20f, 0f);
+                        }
+                    }
                     if (i < slotMetaTexts.Count && slotMetaTexts[i] != null)
+                    {
                         slotMetaTexts[i].text = slot.isOccupied
                             ? $"{slot.currentLevelDisplayName} · {slot.FormatPlaytime()}"
                             : "";
+                        slotMetaTexts[i].gameObject.SetActive(slot.isOccupied);
+                    }
                     if (i < slotPctTexts.Count && slotPctTexts[i] != null)
+                    {
                         slotPctTexts[i].text = slot.isOccupied ? $"{slot.progressPercent}%" : "";
+                        slotPctTexts[i].gameObject.SetActive(slot.isOccupied);
+                    }
                 }
             }
 

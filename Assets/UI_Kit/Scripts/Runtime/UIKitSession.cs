@@ -102,6 +102,15 @@ namespace MolimoByLulucaGameDev
             UIKitFontManager.ApplyCatalogFontsToScene(catalog);
             ApplyDisplaySettings(false);
             ApplyAudioSettings();
+            EnsureGameplayToggles();
+        }
+
+        private void EnsureGameplayToggles()
+        {
+            if (GetComponent<UIKitWorldMapToggle>() == null)
+                gameObject.AddComponent<UIKitWorldMapToggle>();
+            if (GetComponent<UIKitInventoryToggle>() == null)
+                gameObject.AddComponent<UIKitInventoryToggle>();
         }
 
         private void OnDestroy()
@@ -498,8 +507,8 @@ namespace MolimoByLulucaGameDev
                 return;
             }
 #if UNITY_EDITOR
-            string scenePath = $"Assets/UI_Kit/Scenes/{sceneName}.unity";
-            if (System.IO.File.Exists(scenePath))
+            string scenePath = ResolveEditorScenePath(sceneName);
+            if (!string.IsNullOrEmpty(scenePath) && System.IO.File.Exists(scenePath))
             {
                 UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
                     scenePath,
@@ -510,5 +519,22 @@ namespace MolimoByLulucaGameDev
 #endif
             Debug.LogWarning($"[MOLIMO UI_Kit] Cena '{sceneName}' não está registada em Build Settings. Execute 'Molimo > Register UI_Kit Scenes in Build Settings'.");
         }
+
+#if UNITY_EDITOR
+        private static string ResolveEditorScenePath(string sceneName)
+        {
+            string[] guids = UnityEditor.AssetDatabase.FindAssets($"{sceneName} t:Scene");
+            string suffix = $"/UI_Kit/Scenes/{sceneName}.unity";
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string p = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]).Replace('\\', '/');
+                if (p.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    return p;
+            }
+            string preferred = $"Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/Scenes/{sceneName}.unity";
+            if (System.IO.File.Exists(preferred)) return preferred;
+            return $"Assets/UI_Kit/Scenes/{sceneName}.unity";
+        }
+#endif
     }
 }

@@ -12,7 +12,22 @@ namespace MolimoByLulucaGameDev
     [InitializeOnLoad]
     public static class UIKitAutoBuildSettings
     {
-        private const string ScenesDir = "Assets/UI_Kit/Scenes";
+        private static string ResolveScenesDir()
+        {
+            string[] guids = AssetDatabase.FindAssets("UIKitAutoBuildSettings t:MonoScript");
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guids[i]).Replace('\\', '/');
+                if (p.EndsWith("/Scripts/Editor/UIKitAutoBuildSettings.cs", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    string root = p.Substring(0, p.Length - "/Scripts/Editor/UIKitAutoBuildSettings.cs".Length);
+                    return root + "/Scenes";
+                }
+            }
+            const string targetDir = "Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/Scenes";
+            if (Directory.Exists(targetDir)) return targetDir;
+            return "Assets/UI_Kit/Scenes";
+        }
 
         private static readonly string[] OrderedScenes =
         {
@@ -34,6 +49,7 @@ namespace MolimoByLulucaGameDev
         [MenuItem("Molimo/Register UI_Kit Scenes in Build Settings", false, 25)]
         public static void EnsureScenesRegistered()
         {
+            string scenesDir = ResolveScenesDir();
             var existing = EditorBuildSettings.scenes;
             var pathSet = new HashSet<string>();
             var merged = new List<EditorBuildSettingsScene>();
@@ -54,7 +70,7 @@ namespace MolimoByLulucaGameDev
             bool changed = false;
             for (int i = 0; i < OrderedScenes.Length; i++)
             {
-                string fullPath = $"{ScenesDir}/{OrderedScenes[i]}.unity";
+                string fullPath = $"{scenesDir}/{OrderedScenes[i]}.unity";
                 if (!File.Exists(fullPath)) continue;
 
                 if (!pathSet.Contains(fullPath))

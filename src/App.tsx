@@ -15,7 +15,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { downloadUnityPackage } from './utils/downloadPackage';
+import { downloadUnityPackage, downloadUnityZip } from './utils/downloadPackage';
 import {
   configureUiAudio,
   playUiSound,
@@ -543,6 +543,11 @@ function AppShell({
           ? 'ERRO AO TRANSFERIR'
           : 'DOWNLOAD UNITY PACKAGE';
 
+  const handleDownloadZip = () => {
+    playUiSound('enter');
+    downloadUnityZip().catch(() => {});
+  };
+
   const saveIntoSlot = (name: string, slotId: number) => {
     setSaveSlots((prev) => prev.map((s) => (s.slotId === slotId ? {
       ...s,
@@ -573,15 +578,26 @@ function AppShell({
           <span>Hierarchy</span>
         </button>
 
-        <MolimoButton
-          compact
-          variant="primary"
-          shape="chamfer"
-          onClick={handleDownloadPackage}
-        >
-          <Download size={12} style={{ marginRight: 6 }} />
-          {downloadLabel}
-        </MolimoButton>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <MolimoButton
+            compact
+            variant="secondary"
+            shape="chamfer"
+            onClick={handleDownloadZip}
+          >
+            <Download size={12} style={{ marginRight: 6 }} />
+            DOWNLOAD ZIP
+          </MolimoButton>
+          <MolimoButton
+            compact
+            variant="primary"
+            shape="chamfer"
+            onClick={handleDownloadPackage}
+          >
+            <Download size={12} style={{ marginRight: 6 }} />
+            {downloadLabel}
+          </MolimoButton>
+        </div>
       </header>
 
       {/* FULL-VIEWPORT 16:9 GAME VIEW */}

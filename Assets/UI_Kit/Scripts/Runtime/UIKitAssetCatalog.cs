@@ -56,21 +56,44 @@ namespace MolimoByLulucaGameDev
             }
         }
 
+        private static string ExtractUiKitRelativePath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            string norm = path.Replace('\\', '/');
+            int marker = norm.IndexOf("/UI_Kit/", StringComparison.OrdinalIgnoreCase);
+            if (marker >= 0) return norm.Substring(marker + "/UI_Kit/".Length);
+            if (norm.StartsWith("UI_Kit/", StringComparison.OrdinalIgnoreCase)) return norm.Substring("UI_Kit/".Length);
+            int artMarker = norm.IndexOf("/Art/", StringComparison.OrdinalIgnoreCase);
+            if (artMarker >= 0) return norm.Substring(artMarker + 1);
+            if (norm.StartsWith("Art/", StringComparison.OrdinalIgnoreCase)) return norm;
+            return norm;
+        }
+
         public Sprite FindSprite(string assetPath)
         {
             if (string.IsNullOrEmpty(assetPath)) return null;
             if (_spriteLookup == null)
             {
-                _spriteLookup = new Dictionary<string, Sprite>(sprites.Count, StringComparer.OrdinalIgnoreCase);
+                _spriteLookup = new Dictionary<string, Sprite>(sprites.Count * 2, StringComparer.OrdinalIgnoreCase);
                 for (int i = 0; i < sprites.Count; i++)
                 {
                     if (sprites[i] != null && !string.IsNullOrEmpty(sprites[i].path) && sprites[i].sprite != null)
-                        _spriteLookup[sprites[i].path.Replace('\\', '/')] = sprites[i].sprite;
+                    {
+                        string full = sprites[i].path.Replace('\\', '/');
+                        _spriteLookup[full] = sprites[i].sprite;
+                        string rel = ExtractUiKitRelativePath(full);
+                        if (!string.IsNullOrEmpty(rel) && !_spriteLookup.ContainsKey(rel))
+                            _spriteLookup[rel] = sprites[i].sprite;
+                    }
                 }
             }
             string normalized = assetPath.Replace('\\', '/');
-            _spriteLookup.TryGetValue(normalized, out Sprite result);
-            return result;
+            if (_spriteLookup.TryGetValue(normalized, out Sprite result))
+                return result;
+            string relative = ExtractUiKitRelativePath(normalized);
+            if (!string.IsNullOrEmpty(relative) && _spriteLookup.TryGetValue(relative, out result))
+                return result;
+            return null;
         }
 
         public UIKitItemsDatabase LoadItems()

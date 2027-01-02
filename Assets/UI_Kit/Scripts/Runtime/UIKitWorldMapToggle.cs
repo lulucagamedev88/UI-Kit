@@ -37,6 +37,7 @@ namespace MolimoByLulucaGameDev
         private float _previousTimeScale = 1f;
         private GameObject _preMapSelected;
         private bool _isOpenAsOverlay;
+        private int _lastToggleFrame = -1;
 
         public bool IsWorldMapOverlayOpen => _isOpenAsOverlay;
 
@@ -68,6 +69,31 @@ namespace MolimoByLulucaGameDev
             }
         }
 
+        private void Update()
+        {
+            if (_mapToggleAction == null)
+            {
+                BindInputAction();
+            }
+            else if (!_mapToggleAction.enabled)
+            {
+                _mapToggleAction.Enable();
+                _ownsActionEnable = true;
+            }
+
+            if (_lastToggleFrame == Time.frameCount) return;
+
+            var gp = Gamepad.current;
+            var kb = Keyboard.current;
+            bool dpadUp = gp != null && gp.dpad.up.wasPressedThisFrame;
+            bool mKey = kb != null && kb.mKey.wasPressedThisFrame;
+            if (dpadUp || mKey)
+            {
+                _lastToggleFrame = Time.frameCount;
+                ToggleWorldMap();
+            }
+        }
+
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (_isOpenAsOverlay)
@@ -87,6 +113,7 @@ namespace MolimoByLulucaGameDev
             _mapToggleAction = asset.FindAction(actionPath, throwIfNotFound: false);
             if (_mapToggleAction == null) return;
 
+            _mapToggleAction.performed -= HandleMapTogglePerformed;
             _mapToggleAction.performed += HandleMapTogglePerformed;
             if (!_mapToggleAction.enabled)
             {
@@ -125,6 +152,8 @@ namespace MolimoByLulucaGameDev
         private void HandleMapTogglePerformed(InputAction.CallbackContext ctx)
         {
             if (!ctx.performed) return;
+            if (_lastToggleFrame == Time.frameCount) return;
+            _lastToggleFrame = Time.frameCount;
             ToggleWorldMap();
         }
 

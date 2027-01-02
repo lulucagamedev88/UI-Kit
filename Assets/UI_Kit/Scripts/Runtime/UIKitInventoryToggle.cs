@@ -36,6 +36,7 @@ namespace MolimoByLulucaGameDev
         private float _previousTimeScale = 1f;
         private GameObject _preInventorySelected;
         private bool _isOpenAsOverlay;
+        private int _lastToggleFrame = -1;
 
         public bool IsInventoryOverlayOpen => _isOpenAsOverlay;
 
@@ -67,6 +68,31 @@ namespace MolimoByLulucaGameDev
             }
         }
 
+        private void Update()
+        {
+            if (_inventoryToggleAction == null)
+            {
+                BindInputAction();
+            }
+            else if (!_inventoryToggleAction.enabled)
+            {
+                _inventoryToggleAction.Enable();
+                _ownsActionEnable = true;
+            }
+
+            if (_lastToggleFrame == Time.frameCount) return;
+
+            var gp = Gamepad.current;
+            var kb = Keyboard.current;
+            bool selectPressed = gp != null && gp.selectButton.wasPressedThisFrame;
+            bool iKey = kb != null && kb.iKey.wasPressedThisFrame;
+            if (selectPressed || iKey)
+            {
+                _lastToggleFrame = Time.frameCount;
+                ToggleInventory();
+            }
+        }
+
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (_isOpenAsOverlay)
@@ -85,6 +111,7 @@ namespace MolimoByLulucaGameDev
             _inventoryToggleAction = asset.FindAction(actionPath, throwIfNotFound: false);
             if (_inventoryToggleAction == null) return;
 
+            _inventoryToggleAction.performed -= HandleInventoryTogglePerformed;
             _inventoryToggleAction.performed += HandleInventoryTogglePerformed;
             if (!_inventoryToggleAction.enabled)
             {
@@ -123,6 +150,8 @@ namespace MolimoByLulucaGameDev
         private void HandleInventoryTogglePerformed(InputAction.CallbackContext ctx)
         {
             if (!ctx.performed) return;
+            if (_lastToggleFrame == Time.frameCount) return;
+            _lastToggleFrame = Time.frameCount;
             ToggleInventory();
         }
 

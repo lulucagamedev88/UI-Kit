@@ -1,7 +1,8 @@
 export const UNITY_PACKAGE_FILENAME = 'MOLIMO_UI_Kit_Unity65_URP.unitypackage';
+export const UNITY_ZIP_FILENAME = 'MOLIMO_UI_Kit_Unity65_URP.zip';
 
-export async function downloadUnityPackage(): Promise<void> {
-  const response = await fetch(`./${UNITY_PACKAGE_FILENAME}`, {
+async function triggerDownload(filename: string): Promise<void> {
+  const response = await fetch(`./${filename}`, {
     credentials: 'same-origin',
     cache: 'no-store',
   });
@@ -14,7 +15,7 @@ export async function downloadUnityPackage(): Promise<void> {
   try {
     const anchor = document.createElement('a');
     anchor.href = objectUrl;
-    anchor.download = UNITY_PACKAGE_FILENAME;
+    anchor.download = filename;
     anchor.style.display = 'none';
     document.body.appendChild(anchor);
     anchor.click();
@@ -22,4 +23,12 @@ export async function downloadUnityPackage(): Promise<void> {
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
   }
+}
+
+export function downloadUnityPackage(): Promise<void> {
+  return triggerDownload(UNITY_PACKAGE_FILENAME);
+}
+
+export function downloadUnityZip(): Promise<void> {
+  return triggerDownload(UNITY_ZIP_FILENAME);
 }
