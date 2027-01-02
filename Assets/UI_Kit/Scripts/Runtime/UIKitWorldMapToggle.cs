@@ -91,6 +91,30 @@ namespace MolimoByLulucaGameDev
             {
                 _lastToggleFrame = Time.frameCount;
                 ToggleWorldMap();
+                return;
+            }
+
+            bool cancelPressed = (gp != null && gp.buttonEast.wasPressedThisFrame) || (kb != null && kb.escapeKey.wasPressedThisFrame);
+            if (cancelPressed)
+            {
+                var session = UIKitSession.Instance;
+                if (!IsPauseMenuActive(session))
+                {
+                    if (_isOpenAsOverlay)
+                    {
+                        _lastToggleFrame = Time.frameCount;
+                        CloseWorldMap();
+                        return;
+                    }
+                    string activeScene = SceneManager.GetActiveScene().name;
+                    if (session != null && activeScene == session.worldMapSceneName)
+                    {
+                        _lastToggleFrame = Time.frameCount;
+                        UIKitAudioManager.PlaySafe(UIKitSoundId.WindowClose);
+                        session.LoadSceneIfAvailable(session.hudSceneName);
+                        return;
+                    }
+                }
             }
         }
 
@@ -226,6 +250,9 @@ namespace MolimoByLulucaGameDev
         public void CloseWorldMap()
         {
             if (!_isOpenAsOverlay) return;
+
+            if (UIKitSession.Instance != null)
+                UIKitSession.Instance.LastOverlayClosedFrame = Time.frameCount;
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.WindowClose);
             ForceResetOverlayState(restoreTimeScale: true);

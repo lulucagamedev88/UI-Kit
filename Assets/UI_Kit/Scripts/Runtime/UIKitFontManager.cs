@@ -67,13 +67,15 @@ namespace MolimoByLulucaGameDev
             string goName = tmp.gameObject.name;
             string parentName = tmp.transform.parent != null ? tmp.transform.parent.name : "";
 
-            // Elementos mono tabulares (códigos, preços, cronómetro, valores, badges de tecla)
+            // Elementos mono tabulares (códigos, preços, cronómetro, valores, badges de tecla, subtítulo de pausa, filtros/nós/dica do mapa)
             if (goName == "Val" || goName == "Meta" || goName == "SettingsMeta" || goName == "ResolutionMeta" ||
-                goName == "Timer" || goName == "CharCount" || goName == "CharCountInline" ||
+                goName == "Subtitle" || goName == "Timer" || goName == "CharCount" || goName == "CharCountInline" ||
                 goName == "LangCode" || goName == "AurumBalance" || goName == "AurumHeader" ||
                 goName == "BalanceAfterVal" || goName == "Price" || goName == "Qty" || goName == "Badge" ||
                 goName == "ZoomText" || goName == "Code" || goName == "TabCode" || goName == "SlotPct" ||
                 goName == "SlotMeta" || goName == "KeyBadge" || goName == "Key" || goName == "RegionCodeValue" ||
+                goName == "HintText" || goName == "StateText" ||
+                (goName == "Label" && (parentName.StartsWith("Filter_") || parentName == "Btn_Routes" || parentName.StartsWith("Node_"))) ||
                 goName == "Value" && (parentName.StartsWith("Stat_") || goName == "Value") ||
                 goName == "Note" || goName == "HpHeader")
             {
@@ -82,8 +84,8 @@ namespace MolimoByLulucaGameDev
                 return UIKitFontRole.Mono;
             }
 
-            // Textos de corpo legível (descrições, legendas, diálogos, avisos, modais)
-            if (goName == "Desc" || goName == "DescText" || goName == "SubtitleText" ||
+            // Textos de corpo legível (descrições, legendas, diálogos, avisos, modais, objetivo do mapa)
+            if (goName == "Desc" || goName == "DescText" || goName == "ObjText" || goName == "SubtitleText" ||
                 goName == "Body" || goName == "Stats" || goName == "LangNote" ||
                 goName == "Feedback" || goName == "Notice" || goName == "ControlInfo" ||
                 goName == "ActionLabel" || goName == "CueLabel")

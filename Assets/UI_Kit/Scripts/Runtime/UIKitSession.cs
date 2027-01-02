@@ -46,6 +46,7 @@ namespace MolimoByLulucaGameDev
         public bool IsWorldMapOpen { get; set; }
         public bool IsInventoryOpen { get; set; }
         public bool IsExternalModalOpen { get; set; }
+        public int LastOverlayClosedFrame { get; set; } = -1;
 
         public void SyncGameplayPauseState()
         {

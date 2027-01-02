@@ -10,7 +10,7 @@ namespace MolimoByLulucaGameDev
     /// <summary>
     /// Janela obrigatória PAUSE MENU (.hld-pause-overlay / .hld-pause-menu).
     /// Abre com Start no Gamepad ou Esc no teclado durante a gameplay, gere Time.timeScale = 0f,
-    /// bloqueia input da gameplay subjacente e disponibiliza exatamente 4 opções:
+    /// bloqueia input da gameplay subjacente e disponibiliza exatamente 5 opções:
     /// 1. RETOMAR   — Fecha o Pause e retoma a gameplay.
     /// 2. EQUIPMENT — Abre a janela de equipamentos do personagem mantendo o contexto de pausa.
     /// 3. REINICIAR — Confirmação; reinicia a sessão atual preservando todos os saves.
@@ -113,7 +113,8 @@ namespace MolimoByLulucaGameDev
             {
                 bool overlayOpen = UIKitSession.Instance != null && (UIKitSession.Instance.IsWorldMapOpen || UIKitSession.Instance.IsInventoryOpen);
                 bool externalModalOpen = UIKitSession.Instance != null && UIKitSession.Instance.IsExternalModalOpen;
-                if (overlayOpen || !IsHudScene()) return;
+                bool closedThisFrame = UIKitSession.Instance != null && UIKitSession.Instance.LastOverlayClosedFrame == Time.frameCount;
+                if (overlayOpen || closedThisFrame || !IsHudScene()) return;
                 if (startPressed || (escPressed && !externalModalOpen))
                     OpenPause();
                 return;
@@ -169,7 +170,7 @@ namespace MolimoByLulucaGameDev
 
             UIKitAudioManager.PlaySafe(UIKitSoundId.WindowOpen);
             SetView(PauseView.Menu, instant: false);
-            UIKitWindowManager.FocusSelectable(resumeButton);
+            FocusIfGamepad(resumeButton);
         }
 
         public void Resume()
@@ -202,14 +203,14 @@ namespace MolimoByLulucaGameDev
             {
                 equipmentController.allowInputWhilePaused = true;
                 equipmentController.RefreshAll();
-                UIKitWindowManager.FocusSelectable(equipmentController.GetDefaultFocusTarget());
+                FocusIfGamepad(equipmentController.GetDefaultFocusTarget());
             }
         }
 
         private void CloseEquipmentToPauseMenu()
         {
             SetView(PauseView.Menu, instant: false);
-            UIKitWindowManager.FocusSelectable(equipmentButton);
+            FocusIfGamepad(equipmentButton);
         }
 
         private void OpenSettings()
@@ -220,14 +221,14 @@ namespace MolimoByLulucaGameDev
             {
                 settingsController.SetSection(settingsController.ActiveSection, playSound: false);
                 settingsController.RefreshUI();
-                UIKitWindowManager.FocusSelectable(settingsController.GetDefaultFocusTarget());
+                FocusIfGamepad(settingsController.GetDefaultFocusTarget());
             }
         }
 
         private void CloseSettingsToPauseMenu()
         {
             SetView(PauseView.Menu, instant: false);
-            UIKitWindowManager.FocusSelectable(settingsButton);
+            FocusIfGamepad(settingsButton);
         }
 
         private void OpenRestartConfirm()
@@ -239,7 +240,7 @@ namespace MolimoByLulucaGameDev
                 restartBodyText.text = $"Reiniciar a sessão atual de {player} sem alterar nem apagar os registos guardados?";
             }
             SetView(PauseView.RestartConfirm, instant: false);
-            UIKitWindowManager.FocusSelectable(restartCancelButton);
+            FocusIfGamepad(restartCancelButton);
         }
 
         private void OpenQuitConfirm()
@@ -253,14 +254,14 @@ namespace MolimoByLulucaGameDev
                     : "Sair da sessão atual e regressar ao Menu Principal?";
             }
             SetView(PauseView.QuitConfirm, instant: false);
-            UIKitWindowManager.FocusSelectable(quitCancelButton);
+            FocusIfGamepad(quitCancelButton);
         }
 
         private void ReturnToPauseMenuFromModal()
         {
             bool fromQuit = _view == PauseView.QuitConfirm;
             SetView(PauseView.Menu, instant: false);
-            UIKitWindowManager.FocusSelectable(fromQuit ? mainMenuButton : restartButton);
+            FocusIfGamepad(fromQuit ? mainMenuButton : restartButton);
         }
 
         private void ConfirmRestartSession()
@@ -314,6 +315,15 @@ namespace MolimoByLulucaGameDev
             if (win == null) return;
             if (open) win.Open(instant);
             else win.Close(instant);
+        }
+
+        private static void FocusIfGamepad(Selectable target)
+        {
+            if (EventSystem.current == null) return;
+            if (Gamepad.current != null)
+                UIKitWindowManager.FocusSelectable(target);
+            else
+                EventSystem.current.SetSelectedGameObject(null);
         }
 
         private void EnsureValidPauseSelection()

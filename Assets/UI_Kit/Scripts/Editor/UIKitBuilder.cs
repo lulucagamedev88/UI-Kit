@@ -865,49 +865,94 @@ namespace MolimoByLulucaGameDev
             var ctrl = root.gameObject.AddComponent<UIKitWorldMapController>();
             ctrl.solidRouteSprite = _whiteSprite;
             ctrl.dashedRouteSprite = _dashedRouteSprite;
+            ctrl.panLimit = new Vector2(360f, 260f);
 
             AddBackdrop(root, withVeins: false, withLeftGradient: false);
+            var tintTf = root.Find("Backdrop_Tint");
+            if (tintTf != null)
+            {
+                var tintImg = tintTf.GetComponent<Image>();
+                if (tintImg != null) tintImg.color = new Color(0.020f, 0.016f, 0.012f, 0.94f);
+            }
 
-            var card = CreateSurfacePanel("WorldMapCard", root, new Vector2(1760f, 920f));
-            ctrl.tabCodeText = CreateText("TabCode", card, "SEC-01", 18, UIKitPalette.Gold, TextAlignmentOptions.Right, FontStyles.Bold);
-            SetAnchors(ctrl.tabCodeText.rectTransform, new Vector2(0.6f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -24f), new Vector2(0f, 34f), new Vector2(1f, 1f));
+            // Card full-stage com moldura dourada 1px (.hld-map-stage)
+            var card = CreateRect("WorldMapCard", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1846f, 1028f));
+            var cardBorder = card.gameObject.AddComponent<Image>();
+            cardBorder.color = new Color(0.784f, 0.635f, 0.353f, 0.72f);
+            cardBorder.raycastTarget = false;
+            var surface = CreateImage("Surface", card, new Color(0.043f, 0.035f, 0.027f, 0.96f), raycast: false);
+            SetAnchors(surface.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-2f, -2f));
 
-            string[] filterLabels = { "Todos", "Descoberto", "Em Progresso", "Bloqueado" };
-            var filterRow = CreateRect("FilterRow", card, new Vector2(0f, 1f), new Vector2(0.76f, 1f), new Vector2(28f, -84f), new Vector2(-20f, 40f), new Vector2(0f, 1f));
+            // Barra de filtros (chips planos sem contorno) alinhada à esquerda
+            string[] filterIds = { "Todos", "Descoberto", "Em Progresso", "Bloqueado" };
+            string[] filterCaps = { "TODOS", "DESCOBERTO", "EM PROGRESSO", "BLOQUEADO" };
+            float[] filterWidths = { 90f, 140f, 168f, 132f };
+            var filterRow = CreateRect("FilterRow", card, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(26f, -26f), new Vector2(-610f, 34f), new Vector2(0f, 1f));
+            filterRow.offsetMin = new Vector2(26f, 0f);
+            filterRow.offsetMax = new Vector2(-610f, -26f);
+            filterRow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 34f);
             var fhlg = filterRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            fhlg.spacing = 8f;
+            fhlg.spacing = 10f;
             fhlg.childControlWidth = false;
             fhlg.childControlHeight = false;
+
+            Color chipNormBg = new Color(0.0784f, 0.0667f, 0.0549f, 0.72f);
+            Color chipHoverBg = new Color(0.8745f, 0.8118f, 0.6510f, 0.14f);
             for (int i = 0; i < 4; i++)
             {
-                ctrl.filterButtons[i] = CreateOutlineButton($"Filter_{filterLabels[i]}", filterRow, filterLabels[i], 148f, 36f);
-                var fx = ctrl.filterButtons[i].GetComponent<UIKitButtonFX>();
-                if (fx != null) fx.SetActiveColors(UIKitPalette.ChampagneStam, UIKitPalette.ChampagneBright, UIKitPalette.Obsidian);
+                var btn = CreateOutlineButton($"Filter_{filterIds[i]}", filterRow, filterCaps[i], filterWidths[i], 34f);
+                var lbl = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (lbl != null)
+                {
+                    lbl.fontSize = 15f;
+                    lbl.characterSpacing = 1.4f;
+                    lbl.fontStyle = i == 0 ? FontStyles.Bold : FontStyles.Normal;
+                }
+                var fx = btn.GetComponent<UIKitButtonFX>();
+                if (fx != null)
+                {
+                    fx.SetColors(chipNormBg, chipHoverBg, Color.clear, Color.clear, UIKitPalette.Sand, UIKitPalette.Ivory);
+                    fx.SetActiveColors(UIKitPalette.ChampagneStam, Color.clear, UIKitPalette.Obsidian);
+                }
+                ctrl.filterButtons[i] = btn;
             }
-            ctrl.routesToggleButton = CreateOutlineButton("Btn_Routes", filterRow, "Rotas [Y]", 132f, 36f);
+
+            // Botão ROTAS [Y] isolado à direita da barra de filtros
+            ctrl.routesToggleButton = CreateOutlineButton("Btn_Routes", card, "ROTAS [Y]", 124f, 34f);
+            var rLe = ctrl.routesToggleButton.GetComponent<LayoutElement>();
+            if (rLe != null) Object.DestroyImmediate(rLe);
+            SetAnchors((RectTransform)ctrl.routesToggleButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-475f, -26f), new Vector2(124f, 34f), new Vector2(1f, 1f));
+            var rLbl = ctrl.routesToggleButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (rLbl != null) { rLbl.fontSize = 15f; rLbl.characterSpacing = 1.4f; }
             var rfx = ctrl.routesToggleButton.GetComponent<UIKitButtonFX>();
-            if (rfx != null) rfx.SetActiveColors(UIKitPalette.Umbra, UIKitPalette.Gold, UIKitPalette.Champagne);
+            if (rfx != null)
+            {
+                rfx.SetColors(chipNormBg, chipHoverBg, Color.clear, Color.clear, UIKitPalette.Sand, UIKitPalette.Ivory);
+                rfx.SetActiveColors(UIKitPalette.ChampagneStam, Color.clear, UIKitPalette.Obsidian);
+                rfx.SetSelected(true);
+            }
 
-            ctrl.zoomText = CreateText("ZoomText", card, "Zoom 100%", 15, UIKitPalette.Champagne, TextAlignmentOptions.Right);
-            SetAnchors(ctrl.zoomText.rectTransform, new Vector2(0.62f, 1f), new Vector2(0.76f, 1f), new Vector2(-12f, -88f), new Vector2(0f, 32f), new Vector2(1f, 1f));
-
-            // Viewport expandido com fundo radial e grade sutil igual ao GameView
+            // Viewport principal de cartografia
             var vpImg = CreateImage("MapViewport", card, Color.white, raycast: true);
             vpImg.sprite = _mapRadialSprite != null ? _mapRadialSprite : _whiteSprite;
             if (_mapRadialSprite == null) vpImg.color = UIKitPalette.VoidDeep;
-            SetAnchors(vpImg.rectTransform, new Vector2(0f, 0f), new Vector2(0.76f, 1f), new Vector2(28f, 78f), new Vector2(-42f, -206f), new Vector2(0f, 0f));
+            vpImg.rectTransform.anchorMin = Vector2.zero;
+            vpImg.rectTransform.anchorMax = Vector2.one;
+            vpImg.rectTransform.offsetMin = new Vector2(26f, 88f);
+            vpImg.rectTransform.offsetMax = new Vector2(-475f, -74f);
             vpImg.gameObject.AddComponent<RectMask2D>();
             ctrl.mapViewport = vpImg.rectTransform;
 
             if (_pixelGridSprite != null)
             {
-                var gridOverlay = CreateImage("PixelGrid", vpImg.transform, new Color(1f, 1f, 1f, 0.09f), raycast: false);
+                var gridOverlay = CreateImage("PixelGrid", vpImg.transform, new Color(1f, 1f, 1f, 0.065f), raycast: false);
                 gridOverlay.sprite = _pixelGridSprite;
                 gridOverlay.type = Image.Type.Tiled;
+                gridOverlay.pixelsPerUnitMultiplier = 1.667f;
                 SetAnchors(gridOverlay.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             }
 
-            var canvasRt = CreateRect("MapCanvas", vpImg.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000f, 620f));
+            var canvasRt = CreateRect("MapCanvas", vpImg.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1345f, 866f));
             ctrl.mapCanvas = canvasRt;
 
             var routesGo = CreateRect("Routes", canvasRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -916,7 +961,7 @@ namespace MolimoByLulucaGameDev
             var mapTextAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(DataDir + "/map_regions.json");
             var mapDb = mapTextAsset != null ? JsonUtility.FromJson<UIKitMapDatabase>(mapTextAsset.text) : new UIKitMapDatabase();
 
-            Vector2 ToCanvasPos(float px, float py) => new Vector2((px - 50f) * 8.6f, (50f - py) * 5.2f);
+            Vector2 ToCanvasPos(float px, float py) => new Vector2((px - 50f) * 12.8f, (50f - py) * 8.2f);
             UIKitMapRegionData FindReg(string id) => mapDb.regions.Find(r => r.id == id);
 
             foreach (var rt in mapDb.routes)
@@ -932,11 +977,11 @@ namespace MolimoByLulucaGameDev
                 bool blocked = a.state == "Bloqueado" || b.state == "Bloqueado";
 
                 var line = CreateImage($"Route_{rt.from}_{rt.to}", routesGo,
-                    blocked ? new Color(0.788f, 0.306f, 0.306f, 0.56f) : new Color(0.875f, 0.812f, 0.651f, 0.38f),
+                    blocked ? new Color(0.788f, 0.306f, 0.306f, 0.48f) : new Color(0.875f, 0.812f, 0.651f, 0.34f),
                     raycast: false);
                 line.sprite = blocked && _dashedRouteSprite != null ? _dashedRouteSprite : _whiteSprite;
                 line.type = blocked && _dashedRouteSprite != null ? Image.Type.Tiled : Image.Type.Simple;
-                SetAnchors(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), (pa + pb) * 0.5f, new Vector2(dist, blocked ? 3f : 2f));
+                SetAnchors(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), (pa + pb) * 0.5f, new Vector2(dist, 4f));
                 line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
                 ctrl.routeLines.Add(line.rectTransform);
                 ctrl.routePairs.Add(rt);
@@ -945,34 +990,41 @@ namespace MolimoByLulucaGameDev
             foreach (var reg in mapDb.regions)
             {
                 Vector2 pos = ToCanvasPos(reg.x, reg.y);
-                var nodeGo = CreateRect($"Node_{reg.id}", canvasRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(110f, 64f));
+                var nodeBg = CreateImage($"Node_{reg.id}", canvasRt, new Color(0.051f, 0.043f, 0.035f, 0.72f), raycast: true);
+                SetAnchors(nodeBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(88f, 72f));
+                var nodeGo = nodeBg.rectTransform;
                 var nodeBtn = nodeGo.gameObject.AddComponent<Button>();
+                nodeBtn.targetGraphic = nodeBg;
                 var fx = nodeGo.gameObject.AddComponent<UIKitButtonFX>();
                 fx.animateScale = true;
                 fx.hoverScale = 1.12f;
                 fx.clickSound = UIKitSoundId.MapRegionSelect;
-                fx.targetBackground = null;
+                fx.targetBackground = nodeBg;
                 fx.targetBorder = null;
+                fx.SetColors(
+                    new Color(0.051f, 0.043f, 0.035f, 0.72f),
+                    new Color(0.114f, 0.090f, 0.063f, 0.92f),
+                    Color.clear, Color.clear, Color.white, Color.white);
 
-                var diamond = CreateImage("Diamond", nodeGo, UIKitPalette.ForMapState(reg.state), raycast: true);
-                SetAnchors(diamond.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(18f, 18f));
+                var diamond = CreateImage("Diamond", nodeGo, UIKitPalette.ForMapState(reg.state), raycast: false);
+                SetAnchors(diamond.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(22f, 22f));
                 diamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                nodeBtn.targetGraphic = diamond;
 
-                var label = CreateText("Label", nodeGo, reg.state == "Bloqueado" ? "???" : reg.code, 13, UIKitPalette.ForMapState(reg.state), TextAlignmentOptions.Center, FontStyles.Bold);
-                SetAnchors(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(110f, 22f));
+                bool locked = reg.state == "Bloqueado";
+                var label = CreateText("Label", nodeGo, locked ? "???" : reg.code, 16, locked ? UIKitPalette.SandMuted : UIKitPalette.Ivory, TextAlignmentOptions.Center, FontStyles.Bold);
+                SetAnchors(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(110f, 24f));
 
                 if (reg.isKimHere)
                 {
                     var pulse = CreateImage("KimPulseRing", canvasRt, new Color(0.902f, 0.827f, 0.639f, 0.55f), raycast: false);
-                    SetAnchors(pulse.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos + new Vector2(0f, 34f), new Vector2(22f, 22f));
+                    SetAnchors(pulse.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos + new Vector2(0f, 46f), new Vector2(30f, 30f));
                     pulse.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
                     ctrl.kimPulseRing = pulse.rectTransform;
 
                     var kimIcon = CreateImage("KimMarker", canvasRt, Color.white, raycast: false);
                     kimIcon.sprite = LoadSprite(ArtDir + "/Map/map_marker_kim.png");
                     kimIcon.preserveAspect = true;
-                    SetAnchors(kimIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos + new Vector2(0f, 34f), new Vector2(22f, 22f));
+                    SetAnchors(kimIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos + new Vector2(0f, 46f), new Vector2(28f, 28f));
                 }
 
                 if (reg.hasObjective)
@@ -980,7 +1032,7 @@ namespace MolimoByLulucaGameDev
                     var objIcon = CreateImage("ObjectiveMarker", canvasRt, Color.white, raycast: false);
                     objIcon.sprite = LoadSprite(ArtDir + "/Map/map_marker_objective.png");
                     objIcon.preserveAspect = true;
-                    SetAnchors(objIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos + new Vector2(36f, 28f), new Vector2(20f, 20f));
+                    SetAnchors(objIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos + new Vector2(64f, 42f), new Vector2(22f, 22f));
                 }
 
                 ctrl.nodeButtons.Add(nodeBtn);
@@ -989,61 +1041,93 @@ namespace MolimoByLulucaGameDev
                 ctrl.nodeRegionIds.Add(reg.id);
             }
 
-            var compass = CreateImage("CompassRose", vpImg.transform, new Color(1f, 1f, 1f, 0.78f), raycast: false);
+            var compass = CreateImage("CompassRose", vpImg.transform, new Color(1f, 1f, 1f, 0.72f), raycast: false);
             compass.sprite = LoadSprite(ArtDir + "/Map/map_compass_rose_base.png");
             compass.preserveAspect = true;
-            SetAnchors(compass.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -18f), new Vector2(46f, 46f), new Vector2(1f, 1f));
+            SetAnchors(compass.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(56f, 56f), new Vector2(1f, 1f));
 
-            var zoomRow = CreateRect("ZoomRow", card, new Vector2(0f, 0f), new Vector2(0.76f, 0f), new Vector2(28f, 24f), new Vector2(-42f, 42f), new Vector2(0f, 0f));
+            // Barra inferior de Zoom chanfrada + Dica à direita
+            var zoomRow = CreateRect("ZoomRow", card, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(26f, 26f), new Vector2(-500f, 46f), new Vector2(0f, 0f));
             var zhlg = zoomRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            zhlg.spacing = 10f;
+            zhlg.spacing = 12f;
             zhlg.childControlWidth = false;
             zhlg.childControlHeight = false;
-            ctrl.zoomInButton    = CreateChamferButton("Btn_ZoomIn",    zoomRow, "Zoom +",         120f, 40f);
-            ctrl.zoomOutButton   = CreateChamferButton("Btn_ZoomOut",   zoomRow, "Zoom −",         120f, 40f);
-            ctrl.centerKimButton = CreateChamferButton("Btn_CenterKim", zoomRow, "Centrar em Kim", 180f, 40f);
+            ctrl.zoomInButton    = CreateChamferButton("Btn_ZoomIn",    zoomRow, "ZOOM +",         124f, 46f, slicePpuMultiplier: 1.4f);
+            ctrl.zoomOutButton   = CreateChamferButton("Btn_ZoomOut",   zoomRow, "ZOOM −",         124f, 46f, slicePpuMultiplier: 1.4f);
+            ctrl.centerKimButton = CreateChamferButton("Btn_CenterKim", zoomRow, "CENTRAR EM KIM", 212f, 46f, slicePpuMultiplier: 1.4f);
+            var ckFx = ctrl.centerKimButton.GetComponent<UIKitButtonFX>();
+            if (ckFx != null)
+            {
+                ckFx.SetColors(
+                    new Color(0.043f, 0.035f, 0.027f, 0.40f),
+                    new Color(0.8745f, 0.8118f, 0.6510f, 0.14f),
+                    new Color(0.478f, 0.369f, 0.231f, 0.52f),
+                    UIKitPalette.ChampagneBright,
+                    UIKitPalette.Champagne,
+                    UIKitPalette.Ivory);
+            }
 
-            var insp = CreateRect("MapInspector", card, new Vector2(0.76f, 0f), new Vector2(1f, 1f), new Vector2(14f, 24f), new Vector2(-42f, -104f), new Vector2(0f, 0f));
-            var ivLine = CreateImage("Divider", insp, UIKitPalette.HairlineBronze, raycast: false);
-            SetAnchors(ivLine.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(-12f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0.5f));
+            var hintText = CreateText("HintText", card, "Arraste ou R-Stick: Pan · Roda: Zoom", 15, UIKitPalette.SandMuted, TextAlignmentOptions.Right);
+            SetAnchors(hintText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-475f, 26f), new Vector2(460f, 46f), new Vector2(1f, 0f));
 
-            ctrl.inspectorCodeText = CreateText("Code", insp, "SEC-01 · POSIÇÃO ATUAL: KIM", 13, UIKitPalette.SandMuted, TextAlignmentOptions.Left);
-            SetAnchors(ctrl.inspectorCodeText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -6f), new Vector2(0f, 22f), new Vector2(0.5f, 1f));
-            ctrl.inspectorNameText = CreateText("Name", insp, "Santuário Exterior", 24, UIKitPalette.Ivory, TextAlignmentOptions.Left, FontStyles.Bold);
-            SetAnchors(ctrl.inspectorNameText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -34f), new Vector2(0f, 38f), new Vector2(0.5f, 1f));
+            // Inspetor lateral direito (toda a altura interna, alinhado no topo com os filtros)
+            var insp = CreateRect("MapInspector", card, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-26f, 0f), new Vector2(427f, -52f), new Vector2(1f, 0.5f));
+            var ivLine = CreateImage("Divider", insp, new Color(0.478f, 0.369f, 0.231f, 0.25f), raycast: false);
+            SetAnchors(ivLine.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 0.5f));
+
+            ctrl.inspectorCodeText = CreateText("Code", insp, "SEC-01 · POSIÇÃO ATUAL: KIM", 15, UIKitPalette.SandMuted, TextAlignmentOptions.Left);
+            ctrl.inspectorCodeText.characterSpacing = 2f;
+            SetAnchors(ctrl.inspectorCodeText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, 0f), new Vector2(-22f, 24f), new Vector2(0f, 1f));
+            ctrl.inspectorNameText = CreateText("Name", insp, "Santuário Exterior", 25, UIKitPalette.Ivory, TextAlignmentOptions.Left, FontStyles.Bold);
+            SetAnchors(ctrl.inspectorNameText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -30f), new Vector2(-22f, 38f), new Vector2(0f, 1f));
 
             ctrl.inspectorStateDiamond = CreateImage("StateDiamond", insp, UIKitPalette.ChampagneStam, raycast: false);
-            SetAnchors(ctrl.inspectorStateDiamond.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -92f), new Vector2(12f, 12f), new Vector2(0.5f, 0.5f));
+            SetAnchors(ctrl.inspectorStateDiamond.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(29f, -82f), new Vector2(14f, 14f), new Vector2(0.5f, 0.5f));
             ctrl.inspectorStateDiamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            ctrl.inspectorStateText = CreateText("StateText", insp, "DESCOBERTO", 14, UIKitPalette.ChampagneStam, TextAlignmentOptions.Left, FontStyles.Bold);
-            SetAnchors(ctrl.inspectorStateText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -80f), new Vector2(-24f, 24f), new Vector2(0f, 1f));
+            ctrl.inspectorStateText = CreateText("StateText", insp, "DESCOBERTO", 17, UIKitPalette.ChampagneStam, TextAlignmentOptions.Left, FontStyles.Bold);
+            ctrl.inspectorStateText.characterSpacing = 1.5f;
+            SetAnchors(ctrl.inspectorStateText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(48f, -71f), new Vector2(-48f, 26f), new Vector2(0f, 1f));
 
-            AddHairline(insp, new Vector2(0f, 1f), -118f, 0f);
-            var objLbl = CreateText("ObjLabel", insp, "OBJETIVO", 13, UIKitPalette.Gold, TextAlignmentOptions.Left, FontStyles.Bold);
-            SetAnchors(objLbl.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -134f), new Vector2(0f, 22f), new Vector2(0.5f, 1f));
-            ctrl.inspectorObjectiveText = CreateText("ObjText", insp, "Ativar o monólito central de Molimo", 16, UIKitPalette.Champagne, TextAlignmentOptions.TopLeft);
-            SetAnchors(ctrl.inspectorObjectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -160f), new Vector2(0f, 64f), new Vector2(0.5f, 1f));
-            ctrl.inspectorDescText = CreateText("DescText", insp, "", 15, UIKitPalette.Parchment, TextAlignmentOptions.TopLeft);
-            SetAnchors(ctrl.inspectorDescText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -236f), new Vector2(0f, 120f), new Vector2(0.5f, 1f));
+            var hl = CreateImage("Hairline", insp, new Color(0.478f, 0.369f, 0.231f, 0.22f), raycast: false);
+            SetAnchors(hl.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -110f), new Vector2(-22f, 1f), new Vector2(0f, 0.5f));
 
-            ctrl.focusRegionButton = CreateChamferButton("Btn_FocusRegion", insp, "Focar Região [A]", 320f, 44f, isPrimary: true);
+            var objLbl = CreateText("ObjLabel", insp, "OBJETIVO", 15, UIKitPalette.Gold, TextAlignmentOptions.Left);
+            objLbl.characterSpacing = 2.5f;
+            SetAnchors(objLbl.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -126f), new Vector2(-22f, 22f), new Vector2(0f, 1f));
+            ctrl.inspectorObjectiveText = CreateText("ObjText", insp, "Ativar o monólito central de Molimo", 19, UIKitPalette.Champagne, TextAlignmentOptions.TopLeft);
+            SetAnchors(ctrl.inspectorObjectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -152f), new Vector2(-22f, 54f), new Vector2(0f, 1f));
+            ctrl.inspectorDescText = CreateText("DescText", insp, "", 18, UIKitPalette.Parchment, TextAlignmentOptions.TopLeft);
+            SetAnchors(ctrl.inspectorDescText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -214f), new Vector2(-22f, 140f), new Vector2(0f, 1f));
+
+            ctrl.focusRegionButton = CreateChamferButton("Btn_FocusRegion", insp, "◆ FOCAR REGIÃO [A]", 405f, 48f, isPrimary: true, slicePpuMultiplier: 1.4f);
             var focusLe = ctrl.focusRegionButton.GetComponent<LayoutElement>();
             if (focusLe != null) { focusLe.minWidth = -1f; focusLe.preferredWidth = -1f; }
             var focusRt = (RectTransform)ctrl.focusRegionButton.transform;
             focusRt.anchorMin = new Vector2(0f, 0f);
             focusRt.anchorMax = new Vector2(1f, 0f);
             focusRt.pivot = new Vector2(0.5f, 0f);
-            focusRt.offsetMin = new Vector2(0f, 56f);
-            focusRt.offsetMax = new Vector2(0f, 100f);
+            focusRt.offsetMin = new Vector2(22f, 58f);
+            focusRt.offsetMax = new Vector2(0f, 106f);
+            var focusFx = ctrl.focusRegionButton.GetComponent<UIKitButtonFX>();
+            if (focusFx != null)
+            {
+                focusFx.SetColors(
+                    UIKitPalette.ChampagneStam,
+                    UIKitPalette.ChampagneBright,
+                    UIKitPalette.Ivory,
+                    new Color(1f, 0.9725f, 0.8941f, 1f),
+                    UIKitPalette.Obsidian,
+                    UIKitPalette.Obsidian);
+            }
 
-            ctrl.cycleStateButton = CreateChamferButton("Btn_CycleState", insp, "Alternar Estado [X]", 320f, 44f);
+            ctrl.cycleStateButton = CreateChamferButton("Btn_CycleState", insp, "ALTERNAR ESTADO [X]", 405f, 48f, slicePpuMultiplier: 1.4f);
             var cycleLe = ctrl.cycleStateButton.GetComponent<LayoutElement>();
             if (cycleLe != null) { cycleLe.minWidth = -1f; cycleLe.preferredWidth = -1f; }
             var cycleRt = (RectTransform)ctrl.cycleStateButton.transform;
             cycleRt.anchorMin = new Vector2(0f, 0f);
             cycleRt.anchorMax = new Vector2(1f, 0f);
             cycleRt.pivot = new Vector2(0.5f, 0f);
-            cycleRt.offsetMin = new Vector2(0f, 4f);
+            cycleRt.offsetMin = new Vector2(22f, 0f);
             cycleRt.offsetMax = new Vector2(0f, 48f);
         }
 
@@ -1610,16 +1694,44 @@ namespace MolimoByLulucaGameDev
             return btn;
         }
 
-        private static Button CreateChamferButton(string name, Transform parent, string label, float width, float height, bool isPrimary = false, bool isDanger = false)
+        private static Button CreatePauseMenuButton(string name, Transform parent, string label, bool isDanger, UIKitSoundId clickSound)
+        {
+            var btn = CreateChamferButton(name, parent, label, 336f, 60f, isDanger: isDanger, slicePpuMultiplier: 1.4f);
+            var fx = btn.GetComponent<UIKitButtonFX>();
+            if (fx != null)
+            {
+                fx.clickSound = clickSound;
+                fx.SetColors(
+                    UIKitPalette.Basalt,
+                    isDanger ? UIKitPalette.Ruby : UIKitPalette.ChampagneStam,
+                    UIKitPalette.HairlineGold,
+                    isDanger ? UIKitPalette.RubyHighlight : UIKitPalette.ChampagneBright,
+                    UIKitPalette.Ivory,
+                    isDanger ? UIKitPalette.Ivory : UIKitPalette.Obsidian
+                );
+            }
+            var txt = btn.GetComponentInChildren<TextMeshProUGUI>();
+            if (txt != null)
+            {
+                txt.alignment = TextAlignmentOptions.Center;
+                txt.fontStyle = FontStyles.Normal;
+                txt.fontSize = 18f;
+                txt.characterSpacing = 3.0f;
+                txt.margin = Vector4.zero;
+            }
+            return btn;
+        }
+
+        private static Button CreateChamferButton(string name, Transform parent, string label, float width, float height, bool isPrimary = false, bool isDanger = false, float slicePpuMultiplier = 1f)
         {
             if (_chamferFillSprite == null || _chamferBorderSprite == null)
                 return CreateOutlineButton(name, parent, label, width, height, isPrimary, isDanger);
 
-            Color borderNorm  = isDanger ? UIKitPalette.Danger : (isPrimary ? UIKitPalette.Gold : UIKitPalette.HairlineGold);
+            Color borderNorm  = isPrimary ? UIKitPalette.Gold : UIKitPalette.HairlineGold;
             Color borderHover = isDanger ? UIKitPalette.RubyHighlight : UIKitPalette.ChampagneBright;
             Color bgNorm      = isPrimary ? new Color(0.145f, 0.114f, 0.075f, 0.96f) : new Color(0.078f, 0.067f, 0.055f, 0.94f);
             Color bgHover     = isDanger ? UIKitPalette.Ruby : UIKitPalette.ChampagneStam;
-            Color txtNorm     = isDanger ? UIKitPalette.RubyHighlight : (isPrimary ? UIKitPalette.ChampagneBright : UIKitPalette.Ivory);
+            Color txtNorm     = isPrimary ? UIKitPalette.ChampagneBright : UIKitPalette.Ivory;
             Color txtHover    = isDanger ? UIKitPalette.Ivory : UIKitPalette.Obsidian;
 
             var hitRt = CreateRect(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
@@ -1628,11 +1740,13 @@ namespace MolimoByLulucaGameDev
             var bgImg = CreateImage("Bg", hitRt, bgNorm, raycast: true);
             bgImg.sprite = _chamferFillSprite;
             bgImg.type = Image.Type.Sliced;
+            bgImg.pixelsPerUnitMultiplier = slicePpuMultiplier;
             SetAnchors(bgImg.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             var borderImg = CreateImage("Border", hitRt, borderNorm, raycast: false);
             borderImg.sprite = _chamferBorderSprite;
             borderImg.type = Image.Type.Sliced;
+            borderImg.pixelsPerUnitMultiplier = slicePpuMultiplier;
             SetAnchors(borderImg.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             var btn = hitRt.gameObject.AddComponent<Button>();
@@ -2249,34 +2363,34 @@ namespace MolimoByLulucaGameDev
             ctrl.overlayTransition.startOpen = false;
             ctrl.overlayTransition.playAudio = false;
 
-            // Card central HLD Pause Menu
+            // Card central Pause Menu (fiel ao Preview AIStudio .hld-pause-menu)
             var pauseCardWin = CreateWindowGroup("PauseMenuCard", root, startOpen: false, playAudio: false);
             ctrl.pauseMenuCard = pauseCardWin;
-            var card = CreateImage("CardBg", pauseCardWin.transform, new Color(0.051f, 0.043f, 0.035f, 0.92f), raycast: true);
-            SetAnchors(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 506f));
+            var card = CreateImage("CardBg", pauseCardWin.transform, new Color(0.051f, 0.043f, 0.035f, 0.90f), raycast: true);
+            SetAnchors(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 526f));
 
-            var title = CreateText("Title", card.transform, "PAUSA", 26, UIKitPalette.Ivory, TextAlignmentOptions.Center, FontStyles.Bold);
-            title.characterSpacing = 6f;
-            SetAnchors(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -34f), new Vector2(0f, 38f), new Vector2(0.5f, 1f));
+            var title = CreateText("Title", card.transform, "PAUSA", 27, UIKitPalette.Ivory, TextAlignmentOptions.Center, FontStyles.Bold);
+            title.characterSpacing = 6.8f;
+            SetAnchors(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -38f), new Vector2(0f, 34f), new Vector2(0.5f, 1f));
 
-            var sub = CreateText("Subtitle", card.transform, "JOGO SUSPENSO · [START / ESC]", 13, UIKitPalette.Sand, TextAlignmentOptions.Center);
-            sub.characterSpacing = 2.5f;
-            SetAnchors(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -74f), new Vector2(0f, 24f), new Vector2(0.5f, 1f));
+            var sub = CreateText("Subtitle", card.transform, "JOGO SUSPENSO · [START / ESC]", 14, UIKitPalette.Sand, TextAlignmentOptions.Center);
+            sub.characterSpacing = 0.5f;
+            SetAnchors(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -74f), new Vector2(0f, 22f), new Vector2(0.5f, 1f));
 
-            var list = CreateRect("PauseButtons", card.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(420f, -150f));
+            var list = CreateRect("PauseButtons", card.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -39f), new Vector2(336f, 356f));
             var vlg = list.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 12f;
+            vlg.spacing = 14f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            ctrl.resumeButton    = CreateMenuButton("Btn_Retomar",       list, "RETOMAR",        false, UIKitSoundId.Enter);
-            ctrl.equipmentButton = CreateMenuButton("Btn_Equipment",     list, "EQUIPMENT",      false, UIKitSoundId.Enter);
-            ctrl.restartButton   = CreateMenuButton("Btn_Reiniciar",     list, "REINICIAR",      false, UIKitSoundId.Enter);
-            ctrl.settingsButton  = CreateMenuButton("Btn_Definicoes",    list, "DEFINIÇÕES",     false, UIKitSoundId.Enter);
-            ctrl.mainMenuButton  = CreateMenuButton("Btn_MenuPrincipal", list, "MENU PRINCIPAL", true,  UIKitSoundId.Exit);
+            ctrl.resumeButton    = CreatePauseMenuButton("Btn_Retomar",       list, "RETOMAR",        false, UIKitSoundId.Enter);
+            ctrl.equipmentButton = CreatePauseMenuButton("Btn_Equipment",     list, "EQUIPMENT",      false, UIKitSoundId.Enter);
+            ctrl.restartButton   = CreatePauseMenuButton("Btn_Reiniciar",     list, "REINICIAR",      false, UIKitSoundId.Enter);
+            ctrl.settingsButton  = CreatePauseMenuButton("Btn_Definicoes",    list, "DEFINIÇÕES",     false, UIKitSoundId.Enter);
+            ctrl.mainMenuButton  = CreatePauseMenuButton("Btn_MenuPrincipal", list, "MENU PRINCIPAL", true,  UIKitSoundId.Exit);
 
             // Painel Equipamento partilhado dentro do contexto de Pause
             var eqWin = CreateWindowGroup("PauseEquipmentWindow", root, startOpen: false, playAudio: false);
@@ -2320,32 +2434,6 @@ namespace MolimoByLulucaGameDev
             SetAnchors((RectTransform)ctrl.quitCancelButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-216f, 28f), new Vector2(160f, 44f), new Vector2(1f, 0f));
             ctrl.quitConfirmButton = CreateChamferButton("Btn_ConfirmarQuit", qtCard, "Sair para Menu", 172f, 44f, isDanger: true);
             SetAnchors((RectTransform)ctrl.quitConfirmButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-32f, 28f), new Vector2(172f, 44f), new Vector2(1f, 0f));
-        }
-
-        private static Button CreateOutlineFreePauseButton(string name, Transform parent, string label, bool isDanger)
-        {
-            Color bgNorm = UIKitPalette.Basalt;
-            Color bgHover = isDanger ? UIKitPalette.Ruby : UIKitPalette.ChampagneStam;
-            Color txtNorm = isDanger ? UIKitPalette.RubyHighlight : UIKitPalette.Ivory;
-            Color txtHover = isDanger ? UIKitPalette.Ivory : UIKitPalette.Obsidian;
-
-            var bg = CreateImage(name, parent, bgNorm, raycast: true);
-            AddLayoutEl(bg.gameObject, 56f, 440f, 1f);
-            var btn = bg.gameObject.AddComponent<Button>();
-            btn.targetGraphic = bg;
-
-            var lbl = CreateText("Label", bg.transform, label, 18, txtNorm, TextAlignmentOptions.Center, FontStyles.Bold);
-            lbl.characterSpacing = 3.5f;
-            SetAnchors(lbl.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            var fx = bg.gameObject.AddComponent<UIKitButtonFX>();
-            fx.targetBackground = bg;
-            fx.targetLabel = lbl;
-            fx.hoverScale = 1.02f;
-            fx.pressedScale = 0.98f;
-            fx.clickSound = isDanger ? UIKitSoundId.Exit : UIKitSoundId.Enter;
-            fx.SetColors(bgNorm, bgHover, Color.clear, Color.clear, txtNorm, txtHover);
-            return btn;
         }
     }
 }
