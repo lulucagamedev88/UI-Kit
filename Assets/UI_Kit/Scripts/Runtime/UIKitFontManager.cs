@@ -42,6 +42,10 @@ namespace MolimoByLulucaGameDev
                 bool isSemiBold = !isBold && tmp.fontSize >= 15f && role == UIKitFontRole.Display;
                 Font targetFont = catalog.GetFont(role, isBold, isSemiBold);
                 var tmpAsset = GetOrCreateFontAsset(targetFont);
+#if UNITY_EDITOR
+                if (!Application.isPlaying && tmpAsset != null && !UnityEditor.EditorUtility.IsPersistent(tmpAsset))
+                    tmpAsset = null;
+#endif
                 if (tmpAsset != null && tmp.font != tmpAsset)
                     tmp.font = tmpAsset;
             }
@@ -54,6 +58,10 @@ namespace MolimoByLulucaGameDev
                 bool isDisplay = inp.gameObject.name.Contains("Name");
                 Font targetFont = catalog.GetFont(isDisplay ? UIKitFontRole.Display : UIKitFontRole.Body, isDisplay, false);
                 var tmpAsset = GetOrCreateFontAsset(targetFont);
+#if UNITY_EDITOR
+                if (!Application.isPlaying && tmpAsset != null && !UnityEditor.EditorUtility.IsPersistent(tmpAsset))
+                    tmpAsset = null;
+#endif
                 if (tmpAsset != null)
                 {
                     inp.fontAsset = tmpAsset;

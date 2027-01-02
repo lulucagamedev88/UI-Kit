@@ -316,6 +316,9 @@ namespace MolimoByLulucaGameDev
             _mapInstance = Instantiate(worldMapPrefab, _overlayCanvasGo.transform, false);
             _mapInstance.name = "UIKit_WorldMap";
 
+            if (UIKitSession.Instance != null && UIKitSession.Instance.catalog != null)
+                UIKitFontManager.ApplyCatalogFontsToScene(UIKitSession.Instance.catalog);
+
             _mapTransition = _mapInstance.GetComponent<UIKitWindowTransition>();
             if (_mapTransition == null)
             {

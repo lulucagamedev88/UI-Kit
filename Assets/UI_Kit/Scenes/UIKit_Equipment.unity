@@ -223,6 +223,8 @@ GameObject:
   - component: {fileID: 7500070}
   - component: {fileID: 7500080}
   - component: {fileID: 7500090}
+  - component: {fileID: 7500095}
+  - component: {fileID: 7500096}
   m_Layer: 0
   m_Name: "UIKit_CoreSystems"
   m_TagString: Untagged
@@ -409,6 +411,40 @@ MonoBehaviour:
   equippedShieldId: egide-guardia
   equippedWeaponId: lamina-aurora
   sellPriceMultiplier: 0.6
+--- !u!114 &7500095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7500050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f14a2b3c4d5e6f708192a3b4c5d6e8f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  inputActions: {fileID: 0}
+  actionPath: UI/MapToggle
+  worldMapPrefab: {fileID: 5000010, guid: 43440f49b70ffae2a477bba41c7bae83, type: 3}
+  overlaySortingOrder: 50
+  useInstantTransition: 0
+--- !u!114 &7500096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7500050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f14a2b3c4d5e6f708192a3b4c5d6e90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  inputActions: {fileID: 0}
+  actionPath: UI/InventoryToggle
+  inventoryPrefab: {fileID: 6000010, guid: cfbe9c885f7e445108924a559bb72f39, type: 3}
+  overlaySortingOrder: 51
+  useInstantTransition: 0
 --- !u!1 &7500100
 GameObject:
   m_ObjectHideFlags: 0

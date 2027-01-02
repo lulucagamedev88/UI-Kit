@@ -286,6 +286,9 @@ namespace MolimoByLulucaGameDev
             _inventoryInstance = Instantiate(inventoryPrefab, _overlayCanvasGo.transform, false);
             _inventoryInstance.name = "UIKit_Inventory";
 
+            if (UIKitSession.Instance != null && UIKitSession.Instance.catalog != null)
+                UIKitFontManager.ApplyCatalogFontsToScene(UIKitSession.Instance.catalog);
+
             _inventoryTransition = _inventoryInstance.GetComponent<UIKitWindowTransition>();
             if (_inventoryTransition == null)
             {

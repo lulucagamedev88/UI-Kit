@@ -1,73 +1,102 @@
-# RELATÓRIO TÉCNICO — MOLIMO UI-Kit (Exportação Unity 6.5 URP)
+# RELATÓRIO TÉCNICO — MOLIMO UI-Kit (Auditoria e Reconstrução Unity 6.5 URP)
 
 **Data:** 2027-01-01  
 **Namespace:** `MolimoByLulucaGameDev`  
-**Destino previsto no Unity:** `Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/`  
-**Assemblies:** `Molimo.UIKit.Runtime` (21 scripts `.cs`) e `Molimo.UIKit.Editor` (3 scripts `.cs`)
+**Destino final previsto no projeto Unity:**  
+`C:\Users\rgvan\Documents\Game Dev\04_Project_Unity\Molimo_The_Eternal_Light_v1\Assets\UI_Kit_Molimo_LulucaGamedev\UI_Kit`  
+**Assemblies:** `Molimo.UIKit.Runtime` (21 scripts `.cs`) · `Molimo.UIKit.Editor` (3 scripts `.cs`)
 
 ---
 
-## 1. Inventário do Pacote Auditado
-Verificação executada diretamente sobre o sistema de ficheiros do projeto antes do empacotamento:
-- **Scripts C# Runtime (`Scripts/Runtime/`):** 21 ficheiros `.cs` + `Molimo.UIKit.Runtime.asmdef`
-- **Scripts C# Editor (`Scripts/Editor/`):** 3 ficheiros `.cs` + `Molimo.UIKit.Editor.asmdef`
-- **Prefabs (`Prefabs/`):** 10 prefabs (`UIKit_CoreSystems`, `UIKit_PauseMenu`, `UIKit_MainMenu`, `UIKit_Registration`, `UIKit_Cutscene`, `UIKit_HUD`, `UIKit_WorldMap`, `UIKit_Inventory`, `UIKit_Equipment`, `UIKit_Shop`)
+## 1. Resumo Executivo da Auditoria
+Esta reconstrução auditou integralmente todos os scripts C# (Runtime e Editor), ficheiros `.asmdef`, 10 Prefabs, 8 Cenas `.unity`, 6 ficheiros de dados (`Data/`), 8 fontes `.ttf`, 45 recursos gráficos (`Art/`), ficheiros `.meta` e os pacotes de distribuição `.unitypackage` e `.zip` da versão anterior.
+
+Foram identificados e corrigidos **6 problemas técnicos reais** que não se manifestavam no AI Studio Preview web, mas causariam falha de compilação no Unity Editor, perda de ícones ao reconstruir via Builder em subpasta, falha de fonte dinâmica nos overlays, risco de referências nulas de fonte em Edit Mode, ausência de componentes de atalho pré-ligados nas cenas ou importação para o caminho errado no `.unitypackage`.
+
+---
+
+## 2. Problemas Encontrados na Auditoria e Correções Aplicadas
+
+### Problema 1 — Erro de compilação C# em `UIKitBuilder.cs:763` (`CS1061`)
+- **Causa:** `BuildRegistration()` invocava `fx.ApplyImmediate()`, mas `UIKitButtonFX.cs` só possuía o método privado `ApplyInstant()`. Sem esta correção, o código Editor não compilava dentro do Unity.
+- **Correção aplicada:** Adicionado `public void ApplyImmediate() => ApplyInstant();` em `Scripts/Runtime/UIKitButtonFX.cs`.
+
+### Problema 2 — Caminho fixo `Assets/UI_Kit/` ao carregar ícones de `items.json` em `UIKitBuilder.cs`
+- **Causa:** Embora `ValidateIntegrity()` e `UIKitAssetCatalog.FindSprite()` já resolvessem caminhos relativos a `UI_Kit/`, `UIKitBuilder.LoadSprite(string path)` chamava `AssetDatabase.LoadAssetAtPath<Sprite>(path)` diretamente. Ao executar `Molimo > Build UI_Kit` dentro de `Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/`, `BuildInventory()` (linhas 1174 e 1235) falharia ao localizar os sprites definidos em `Data/items.json` (`"Assets/UI_Kit/Art/..."`).
+- **Correção aplicada:** Criado o auxiliar `ResolveAssetPath(string path)` em `Scripts/Editor/UIKitBuilder.cs` (partilhado por `LoadSprite()` e `ValidateIntegrity()`) para mapear qualquer caminho contendo `/UI_Kit/` ou `UI_Kit/` para o `RootDir` detetado dinamicamente.
+
+### Problema 3 — Referência a `TMP_FontAsset` não persistente em Edit Mode (`UIKitFontManager.cs`)
+- **Causa:** `UIKitFontManager.GetOrCreateFontAsset()` gera um `TMP_FontAsset` dinâmico em memória (não gravado em disco). `UIKitBuilder.BuildModule()` chamava `ApplyCatalogFontsToScene()` em Edit Mode imediatamente antes de `PrefabUtility.SaveAsPrefabAsset()` e `EditorSceneManager.SaveScene()`, o que arriscava serializar referências nulas (`{fileID: 0}`) após recarregar o projeto.
+- **Correção aplicada:** Em `Scripts/Runtime/UIKitFontManager.cs`, adicionado guarda `#if UNITY_EDITOR` para não atribuir `tmpAsset` não persistente quando `!Application.isPlaying`, preservando `LiberationSans SDF` válido nos ficheiros serializados e aplicando `Cinzel` / `Plus Jakarta Sans` / `JetBrains Mono` normalmente em Play Mode.
+
+### Problema 4 — Overlays de Mapa e Inventário sem aplicação de fontes ao instanciar (`UIKitWorldMapToggle.cs`, `UIKitInventoryToggle.cs`)
+- **Causa:** `UIKitSession.ApplyCatalogFontsToScene()` executava apenas em `Awake()` e `SceneManager.sceneLoaded`. Ao abrir `UIKit_WorldMap.prefab` ou `UIKit_Inventory.prefab` pela primeira vez como overlay durante o HUD, os respetivos `TextMeshProUGUI` mantinham a fonte padrão TMP em vez de receberem as fontes do catálogo.
+- **Correção aplicada:** Em `EnsureOverlayInstance()` de `Scripts/Runtime/UIKitWorldMapToggle.cs` e `Scripts/Runtime/UIKitInventoryToggle.cs`, adicionada chamada direta a `UIKitFontManager.ApplyCatalogFontsToScene(UIKitSession.Instance.catalog)` logo após instanciar o prefab.
+
+### Problema 5 — `UIKitWorldMapToggle` e `UIKitInventoryToggle` ausentes no `UIKit_CoreSystems` das 8 Cenas `.unity`
+- **Causa:** `Prefabs/UIKit_CoreSystems.prefab` já incluía os dois componentes ligados aos prefabs `UIKit_WorldMap.prefab` e `UIKit_Inventory.prefab`, mas as 8 cenas pré-serializadas em `Scenes/` só possuíam `UIKitAssetCatalog`, `UIKitAudioManager` e `UIKitSession`. Em runtime sem re-executar o Builder, `UIKitSession.EnsureGameplayToggles()` adicionava os componentes dinamicamente sem `worldMapPrefab` / `inventoryPrefab` ligados.
+- **Correção aplicada:** Os componentes `UIKitWorldMapToggle` (ligado ao prefab `guid: 43440f49b70ffae2a477bba41c7bae83`) e `UIKitInventoryToggle` (ligado ao prefab `guid: cfbe9c885f7e445108924a559bb72f39`) foram injetados com `fileID` únicos e verificados no GameObject `UIKit_CoreSystems` de todas as 8 cenas `.unity`.
+
+### Problema 6 — `pathname` incorreto no pacote `.unitypackage` anterior
+- **Causa:** O ficheiro `MOLIMO_UI_Kit_Unity65_URP.unitypackage` anterior utilizava o prefixo interno `Assets/UI_Kit/...` em vez do destino obrigatório `Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/...`.
+- **Correção aplicada:** Reconstrução completa de `Assets/MOLIMO_UI_Kit_Unity65_URP.unitypackage` e `public/MOLIMO_UI_Kit_Unity65_URP.unitypackage` com todos os 123 ativos/pastas e respetivos `.meta` mapeados para `Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/...`, além da reconstrução de `public/MOLIMO_UI_Kit_Unity65_URP.zip` com raiz limpa `UI_Kit/...`.
+
+---
+
+## 3. Ficheiros Modificados Nesta Auditoria
+- `Scripts/Runtime/UIKitButtonFX.cs`
+- `Scripts/Runtime/UIKitFontManager.cs`
+- `Scripts/Runtime/UIKitWorldMapToggle.cs`
+- `Scripts/Runtime/UIKitInventoryToggle.cs`
+- `Scripts/Editor/UIKitBuilder.cs`
+- `Scenes/UIKit_MainMenu.unity`
+- `Scenes/UIKit_Registration.unity`
+- `Scenes/UIKit_Cutscene.unity`
+- `Scenes/UIKit_HUD.unity`
+- `Scenes/UIKit_WorldMap.unity`
+- `Scenes/UIKit_Inventory.unity`
+- `Scenes/UIKit_Equipment.unity`
+- `Scenes/UIKit_Shop.unity`
+- `README.md`
+- `RELATORIO_TECNICO.md`
+- Pacotes reconstruídos: `Assets/MOLIMO_UI_Kit_Unity65_URP.unitypackage`, `public/MOLIMO_UI_Kit_Unity65_URP.unitypackage`, `public/MOLIMO_UI_Kit_Unity65_URP.zip`
+
+---
+
+## 4. Estrutura Final e Dependências
+- **Scripts:** `Scripts/Runtime/` (21 `.cs` + `Molimo.UIKit.Runtime.asmdef`) e `Scripts/Editor/` (3 `.cs` + `Molimo.UIKit.Editor.asmdef`)
+- **Prefabs (`Prefabs/`):** 10 prefabs (`UIKit_CoreSystems`, `UIKit_PauseMenu` e as 8 janelas `UIKit_*.prefab`)
 - **Cenas (`Scenes/`):** 8 cenas `.unity`
 - **Dados (`Data/`):** `items.json`, `shop.json`, `map_regions.json`, `cutscene_cues.json`, `palette.json`, `Molimo_UIKit.inputactions`
-- **Fontes (`Fonts/`):** 8 ficheiros `.ttf` (Cinzel, Plus Jakarta Sans, JetBrains Mono) + `FONTS_SETUP.md`
-- **Arte (`Art/`):** Todos os sprites de Backgrounds, Equipment, HUD, Icons, Map, Ornaments, UI e Veins
-- **Documentação:** `README.md` e `RELATORIO_TECNICO.md`
+- **Fontes (`Fonts/`):** 8 fontes `.ttf` SIL OFL + `FONTS_SETUP.md`
+- **Arte (`Art/`):** 45 ficheiros gráficos distribuídos por `Backgrounds/`, `Equipment/`, `HUD/`, `Icons/`, `Map/`, `Ornaments/`, `UI/` e `Veins/`
+- **Dependências Unity:** `com.unity.render-pipelines.universal` (URP), `com.unity.inputsystem` e `com.unity.ugui` (uGUI / TextMeshPro). Zero dependências Web (`React`, `HTML`, `CSS` ou APIs de browser).
+- **Controlos preservados:** `D-Pad ↑`/`M` (World Map), `View/Select`/`I` (Inventário), `Start`/`Esc` (Pause Menu), `B`/Cancel e `Data/Molimo_UIKit.inputactions` mantidos exatamente como validado no Preview.
 
 ---
 
-## 2. Correções Aplicadas para Portabilidade e Integridade
-1. **Pacote `.unitypackage` desatualizado corrigido:**  
-   O ficheiro anterior (`MOLIMO_UI_Kit_Unity65_URP.unitypackage`) estava desatualizado e **não incluía** `UIKitWorldMapToggle.cs` nem `UIKitInventoryToggle.cs`, nem as últimas alterações dos controladores. Foi **reconstruído integralmente** com todos os ficheiros atuais e com caminho interno alinhado a `Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/`.
-2. **Eliminação de caminhos fixos `Assets/UI_Kit/` nos scripts:**  
-   - `UIKitAssetCatalog.cs`: `FindSprite()` agora resolve tanto o caminho completo como o caminho relativo após `/UI_Kit/` (compatível com `items.json` em qualquer subpasta de `Assets/`).
-   - `UIKitSession.cs`: `ResolveEditorScenePath()` descobre automaticamente o caminho das cenas via `AssetDatabase` em modo Editor.
-   - `UIKitAutoBuildSettings.cs`: `ResolveScenesDir()` deteta automaticamente a pasta `UI_Kit/Scenes/` a partir da localização do script.
-   - `UIKitSpriteImportPostprocessor.cs`: aplica configurações apenas a texturas cujo caminho normalizado contenha `/UI_Kit/Art/`, sem afetar outros assets do projeto.
-   - `UIKitBuilder.cs`: `RootDir` é resolvido dinamicamente a partir da localização do próprio `UIKitBuilder.cs`, `ValidateIntegrity()` resolve caminhos relativos de `items.json` e `ExportUnityPackage()` grava dentro da própria pasta `UI_Kit/`.
-3. **Preservação integral das regras e controlos já definidos:**  
-   Nenhuma ação de botão, ligação de Gamepad ou teclado foi alterada durante esta exportação. Foram preservados:
-   - `D-Pad ↑` / `M` → World Map (apenas no HUD)
-   - `View/Select` / `I` → Inventário (apenas no HUD)
-   - `Start` / `Esc` → Pause Menu (apenas no HUD)
-   - Pause Menu com botões chanfrados iguais ao Main Menu e opção `EQUIPMENT`
-   - Modais com botões chanfrados (`Cancel` e `Restart` interativos, sem ícone `◆`)
-
-4. **Correções de layout, cabeçalhos, bordas e controlos Mapa/Inventário (Unity 6.5):**
-   - **Remoção total de cabeçalhos (`HeaderTab`), linhas horizontais superiores e bordas externas** em todas as janelas (`MainMenu`/Save Slots/Créditos, `Registration`, `Cutscene`, `WorldMap`, `Inventory`, `Equipment`, `Shop` e `Settings`), tanto no `UIKitBuilder.cs` como nos `.prefab`/`.unity` pré-serializados.
-   - **Pause Menu (`PAUSA`) e Definições (`DEFINIÇÕES`) sobrepostos/colapsados:** todos os `VerticalLayoutGroup` foram corrigidos para `childControlHeight = true` e `childForceExpandHeight = false` (com `flexibleHeight = 0f` em `AddLayoutEl` e dimensões explícitas nas linhas de Definições). Em Definições, o separador `NavSep` foi movido para fora de `NavCol` para não interferir no empilhamento das 4 abas laterais.
-   - **`1920x1080 · Ecrã Inteiro` duplicado em Definições:** `ResolutionMeta` foi movido para dentro de `MainPanel` no `UIKitBuilder.cs` e passou a ser ocultado automaticamente em `UIKitMainMenuController.ShowSub()` quando qualquer sub-painel está aberto.
-   - **Corte do texto `5%` em Save Slots e alinhamento de preços na Loja:** `SlotPct` e `Price` passaram a usar `offsetMax` explícito negativo (`-36f` / `-24f`) para nunca encostarem à borda chanfrada direita.
-   - **Linha vertical `|` junto ao cursor `▌` em Inserir Nome:** o caret nativo do `TMP_InputField` (`caretWidth = 0` e `caretColor` transparente quando vazio) foi ocultado enquanto `BlockCaret` estiver ativo, e reativado (`caretWidth = 2`) ao digitar.
-   - **Botões Mapa (`D-Pad ↑` / `M`) e Inventário (`View/Select` / `I`) inoperantes no Unity:** adicionados `UIKitWorldMapToggle` e `UIKitInventoryToggle` diretamente ao `UIKit_CoreSystems.prefab` (referenciando `UIKit_WorldMap.prefab` e `UIKit_Inventory.prefab`), auto-anexação segura em `UIKitSession.Awake()`, re-binding automático em `Update()` e leitura direta das mesmas teclas/botões do Unity Input System (com proteção `_lastToggleFrame` contra duplo disparo), preservando integralmente os bindings e a restrição exclusiva ao HUD.
-
----
-
-## 3. Validações Efetivamente Executadas
+## 5. Validações Estáticas Executadas Neste Ambiente
 | Verificação | Método | Resultado |
 |---|---|---|
-| Ficheiros `.meta` em falta | Auditoria Python sobre toda a árvore `UI_Kit/` | **OK** (0 em falta) |
-| Ficheiros `.meta` órfãos | Auditoria Python | **OK** (0 órfãos) |
-| GUIDs duplicados | Auditoria Python | **OK** (106 GUIDs únicos, 0 duplicados) |
-| Sintaxe JSON / `.inputactions` / `.asmdef` | `json.load()` em todos os ficheiros | **OK** (todos válidos) |
-| `HeaderTab`/`Border*`/`CharCount` ativos | Scanner YAML sobre Prefabs e Cenas | **OK** (0 ativos restantes) |
-| `VerticalLayoutGroup` com `childControlHeight: 0` | Scanner YAML sobre Prefabs e Cenas | **OK** (0 restantes) |
-| `UIKitWorldMapToggle`/`UIKitInventoryToggle` em `UIKit_CoreSystems.prefab` | Scanner YAML + GUID | **OK** (ambos presentes e ligados) |
-| `NameInput` `m_CaretWidth: 0` em Registration | Scanner YAML | **OK** |
-| Balanceamento sintático C# (`{ }`, `( )`, `[ ]`) | Parser Python (ignorando strings/comentários) nos 24 scripts `.cs` | **OK** (todos balanceados) |
-| Vazamento de `UnityEditor` em `Scripts/Runtime/` | Scanner de diretivas `#if UNITY_EDITOR` | **OK** (0 usos desprotegidos) |
-| Conteúdo do `.unitypackage` e `.zip` | Reconstrução e verificação de manifesto `tar.gz` / `zip` | **OK** (100% dos ficheiros atuais incluídos) |
-| Compilação do app Web Preview | `compile_applet` (`tsc --noEmit && vite build`) | **OK** (sem erros) |
+| Ficheiros `.meta` em falta ou órfãos | Auditoria Python em toda a árvore `Assets/UI_Kit/` | **OK** (0 em falta, 0 órfãos) |
+| Integridade e unicidade de GUIDs | Auditoria Python de todos os `.meta` dentro de `UI_Kit/` | **OK** (123 GUIDs únicos, 0 duplicados) |
+| Sintaxe JSON / `.inputactions` / `.asmdef` | `json.load()` nos 6 ficheiros `Data/` e 2 `.asmdef` | **OK** (todos válidos) |
+| Caminhos de `items.json` | Verificação de existência relativa a `UI_Kit/` no disco | **OK** (100% dos sprites presentes) |
+| Balanceamento sintático C# | Parser Python de chavetas/parênteses nos 24 `.cs` | **OK** (todos balanceados) |
+| Referências cruzadas `UIKitBuilder` ↔ Runtime | Análise estática de chamadas e campos públicos entre scripts | **OK** (`ApplyImmediate()` corrigido, 0 chamadas inválidas restantes) |
+| Guardas `#if UNITY_EDITOR` em `Runtime/` | Scanner estático nos 21 scripts Runtime | **OK** (0 usos desprotegidos) |
+| Referências YAML internas (`fileID` e `guid`) | Scanner YAML nos 10 Prefabs e 8 Cenas | **OK** (0 referências partidas; `UIKitWorldMapToggle` e `UIKitInventoryToggle` presentes nas 8 cenas e em `UIKit_CoreSystems.prefab`) |
+| Manifesto `.unitypackage` | Leitura `tarfile` em `Assets/` e `public/` | **OK** (todos os `pathname` sob `Assets/UI_Kit_Molimo_LulucaGamedev/UI_Kit/...`, sem temporários) |
+| Integridade `.zip` | `zipfile.testzip()` + inspeção da raiz `UI_Kit/` | **OK** (`testzip() == None`, 100% dos ficheiros e `.meta` incluídos) |
+| Compilação e Lint do Web Preview | `compile_applet` e `lint_applet` | **OK** (sem erros) |
 
 ---
 
-## 4. Limitações e Passos Não Executados Neste Ambiente
-- **Sem Unity Editor instalado no ambiente atual:** Não foi possível executar compilação C# via Roslyn/Unity (`csc`/`dotnet`), abrir as cenas em Play Mode dentro do Unity 6.5 nem testar fisicamente com comando Gamepad ligado ao Editor Unity.
-- **Re-serialização completa de Prefabs e Cenas (`.prefab` / `.unity`):**  
-  Os `.prefab` e `.unity` pré-serializados receberam patches diretos para os cabeçalhos, bordas, `VerticalLayoutGroup`, `SlotPct`, `Price`, `NameInput` e `UIKit_CoreSystems.prefab`. Ainda assim, como a versão atual do Pause Menu (com 5 botões chanfrados incluindo `EQUIPMENT`) e do `NavSep` reposicionado reside no `UIKitBuilder.cs`, execute **`Molimo > Build UI_Kit (Prefabs & Scenes)`** uma única vez após importar o pacote para regenerar todos os 10 Prefabs e 8 Scenes diretamente pelo Unity 6.5.
-- **Dependências nativas esperadas no projeto Unity de destino:** `Unity.InputSystem`, `Unity.TextMeshPro` e `UnityEngine.UI` (`uGUI`). Não há dependências de serviços Web ou do ambiente AI Studio Preview.
-- **Acesso ao disco local Windows:** Não há acesso direto ao caminho local `C:\Users\rgvan\Documents\Game Dev\04_Project_Unity\Molimo_The_Eternal_Light_v1\...`; por isso os pacotes finais são disponibilizados para download direto pela interface (`MOLIMO_UI_Kit_Unity65_URP.unitypackage` e `MOLIMO_UI_Kit_Unity65_URP.zip`).
+## 6. Limitações Conhecidas e Testes Pendentes no Unity Editor
+- **Unity Editor 6.5 não instalado neste ambiente:** Este ambiente Linux não dispõe do Unity Editor nem dos assemblies `UnityEngine.*` / `UnityEditor.*`. Por isso, **não foi executada compilação real do código C# dentro do Unity nem testes em Play Mode** neste ambiente.
+- **Testes obrigatórios ao abrir no Unity Editor 6.5:**
+  1. Confirmar 0 erros de compilação na janela Console após importar o pacote.
+  2. Verificar `Active Input Handling = Input System Package (New)` e importar *TMP Essentials* se pedido.
+  3. Executar **`Molimo > Validate UI_Kit Integrity (Unity 6.5 URP)`** (opcionalmente **`Molimo > Build UI_Kit (Prefabs & Scenes)`** para registar todas as cenas no Build Settings e validar re-serialização no seu Editor).
+  4. Testar em Play Mode todas as cenas, transições, botões do Pause Menu (`RETOMAR`, `EQUIPMENT`, `REINICIAR`, `DEFINIÇÕES`, `MENU PRINCIPAL`) e atalhos de Gamepad/Teclado (`D-Pad ↑`/`M`, `View`/`I`, `Start`/`Esc`, `B`).
+- **Entrega dos ficheiros:** Como o servidor não tem acesso ao disco local Windows (`C:\Users\rgvan\...`), ambos os pacotes reconstruídos são entregues prontos para download direto pela interface da aplicação.

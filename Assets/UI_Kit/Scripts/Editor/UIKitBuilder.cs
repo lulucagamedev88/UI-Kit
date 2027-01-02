@@ -208,10 +208,8 @@ namespace MolimoByLulucaGameDev
                     {
                         var sp = db.items[i].spritePath;
                         if (string.IsNullOrEmpty(sp)) continue;
-                        string norm = sp.Replace('\\', '/');
-                        int idx = norm.IndexOf("/UI_Kit/", System.StringComparison.OrdinalIgnoreCase);
-                        string resolved = idx >= 0 ? RootDir + "/" + norm.Substring(idx + "/UI_Kit/".Length) : norm;
-                        if (!File.Exists(resolved) && !File.Exists(norm))
+                        string resolved = ResolveAssetPath(sp);
+                        if (!File.Exists(resolved) && !File.Exists(sp.Replace('\\', '/')))
                             issues.Add($"items.json aponta para sprite inexistente: {sp} (procurado em {resolved})");
                     }
                 }
@@ -279,7 +277,19 @@ namespace MolimoByLulucaGameDev
             AssetDatabase.CreateFolder(parent, leaf);
         }
 
-        private static Sprite LoadSprite(string path) => AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        private static string ResolveAssetPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            string norm = path.Replace('\\', '/');
+            int idx = norm.IndexOf("/UI_Kit/", System.StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+                return RootDir + "/" + norm.Substring(idx + "/UI_Kit/".Length);
+            if (norm.StartsWith("UI_Kit/", System.StringComparison.OrdinalIgnoreCase))
+                return RootDir + "/" + norm.Substring("UI_Kit/".Length);
+            return norm;
+        }
+
+        private static Sprite LoadSprite(string path) => AssetDatabase.LoadAssetAtPath<Sprite>(ResolveAssetPath(path));
 
         /* ── CORE SYSTEMS PREFAB ────────────────────────────────────────────── */
         private static GameObject BuildCoreSystemsPrefab()
